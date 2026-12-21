@@ -2,8 +2,10 @@ package pl.szablix.mtrpolishpids;
 
 import pl.szablix.mtrpolishpids.block.BlockCitySign;
 import pl.szablix.mtrpolishpids.block.BlockPKPPIDS;
+import pl.szablix.mtrpolishpids.block.BlockPidsMountExtension;
 import pl.szablix.mtrpolishpids.block.BlockPlatformSign;
 import pl.szablix.mtrpolishpids.block.BlockStationSign;
+import pl.szablix.mtrpolishpids.block.BlockSupportPole;
 import pl.szablix.mtrpolishpids.block.BlockTimetableCabinet;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityCitySign;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPKPPIDS;
@@ -94,6 +96,18 @@ public class MTRPolishPIDS implements ModInitializer {
 			new Identifier(MOD_ID, "pkp_timetable_cabinet"),
 			BlockEntityTimetableCabinet::new,
 			BLOCK_TIMETABLE_CABINET::get
+	);
+
+	public static final BlockRegistryObject BLOCK_SUPPORT_POLE = REGISTRY.registerBlockWithBlockItem(
+			new Identifier(MOD_ID, "pkp_support_pole"),
+			() -> new Block(new BlockSupportPole()),
+			CREATIVE_TAB
+	);
+
+	public static final BlockRegistryObject BLOCK_PIDS_MOUNT_EXTENSION = REGISTRY.registerBlockWithBlockItem(
+			new Identifier(MOD_ID, "pkp_pids_mount_extension"),
+			() -> new Block(new BlockPidsMountExtension()),
+			CREATIVE_TAB
 	);
 
 	@Override

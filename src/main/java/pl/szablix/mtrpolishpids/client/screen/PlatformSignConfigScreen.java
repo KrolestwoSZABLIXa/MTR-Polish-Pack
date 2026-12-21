@@ -2,19 +2,24 @@ package pl.szablix.mtrpolishpids.client.screen;
 
 import org.mtr.mapping.holder.BlockEntity;
 import org.mtr.mapping.holder.BlockPos;
+import org.mtr.mapping.holder.BlockState;
 import org.mtr.mapping.holder.ClickableWidget;
+import org.mtr.mapping.holder.Direction;
 import org.mtr.mapping.holder.MinecraftClient;
 import org.mtr.mapping.holder.Text;
 import org.mtr.mapping.mapper.ButtonWidgetExtension;
 import org.mtr.mapping.mapper.CheckboxWidgetExtension;
+import org.mtr.mapping.mapper.DirectionHelper;
 import org.mtr.mapping.mapper.GraphicsHolder;
 import org.mtr.mapping.mapper.ScreenExtension;
 import org.mtr.mapping.mapper.TextFieldWidgetExtension;
 import org.mtr.mapping.mapper.TextHelper;
 import org.mtr.mapping.tool.TextCase;
+import org.mtr.mod.block.IBlock;
 import org.mtr.mod.client.IDrawing;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPlatformSign;
 import pl.szablix.mtrpolishpids.client.MTRPolishPIDSClient;
+import pl.szablix.mtrpolishpids.client.render.RenderPlatformSign;
 import pl.szablix.mtrpolishpids.packet.PacketUpdatePlatformSign;
 
 public class PlatformSignConfigScreen extends ScreenExtension {
@@ -23,34 +28,51 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 	private int signMode;
 	private int wingsMode;
 	private String leftTop;
+	private String leftMid;
 	private String leftBottom;
 	private String rightTop;
+	private String rightMid;
 	private String rightBottom;
 	private boolean showPole;
+	private boolean autoMtr;
 
 	private ButtonWidgetExtension buttonMode;
 	private ButtonWidgetExtension buttonWings;
+	private ButtonWidgetExtension buttonFetchMtr;
 	private final TextFieldWidgetExtension fieldLeftTop;
+	private final TextFieldWidgetExtension fieldLeftMid;
 	private final TextFieldWidgetExtension fieldLeftBottom;
 	private final TextFieldWidgetExtension fieldRightTop;
+	private final TextFieldWidgetExtension fieldRightMid;
 	private final TextFieldWidgetExtension fieldRightBottom;
 	private final CheckboxWidgetExtension checkboxPole;
+	private final CheckboxWidgetExtension checkboxAutoMtr;
 	private final ButtonWidgetExtension buttonSave;
 	private final ButtonWidgetExtension buttonCancel;
 
-	public PlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftBottom, String rightTop, String rightBottom, boolean showPole) {
+	public PlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
 		super(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"));
 		this.blockPos = blockPos;
-		this.signMode = Math.max(0, Math.min(3, signMode));
+		this.signMode = Math.max(0, Math.min(5, signMode));
 		this.wingsMode = Math.max(0, Math.min(2, wingsMode));
 		this.leftTop = leftTop;
+		this.leftMid = leftMid;
 		this.leftBottom = leftBottom;
 		this.rightTop = rightTop;
+		this.rightMid = rightMid;
 		this.rightBottom = rightBottom;
 		this.showPole = showPole;
+		this.autoMtr = autoMtr;
+
+		fieldLeftTop = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
+		fieldLeftMid = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
+		fieldLeftBottom = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
+		fieldRightTop = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
+		fieldRightMid = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
+		fieldRightBottom = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
 
 		buttonMode = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getModeKey()), button -> {
-			this.signMode = (this.signMode + 1) % 4;
+			this.signMode = (this.signMode + 1) % 6;
 			this.buttonMode.setMessage2(Text.cast(TextHelper.translatable(getModeKey())));
 			updateVisibility();
 		});
@@ -59,19 +81,36 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 			this.buttonWings.setMessage2(Text.cast(TextHelper.translatable(getWingsKey())));
 			updateVisibility();
 		});
+		buttonFetchMtr = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.fetch_mtr_tracks"), button -> {
+			final BlockState state = MinecraftClient.getInstance().getWorldMapped().getBlockState(blockPos);
+			final Direction facing = IBlock.getStatePropertySafe(state, DirectionHelper.FACING);
+			final String[][] detected = RenderPlatformSign.detectNearestPlatforms(blockPos, facing);
+			if (detected[0] != null) {
+				final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, detected[0]);
+				fieldLeftTop.setText2(m[0]);
+				fieldLeftMid.setText2(m[1]);
+				fieldLeftBottom.setText2(m[2]);
+			}
+			if (detected[1] != null) {
+				final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, detected[1]);
+				fieldRightTop.setText2(m[0]);
+				fieldRightMid.setText2(m[1]);
+				fieldRightBottom.setText2(m[2]);
+			}
+		});
 
-		fieldLeftTop = new TextFieldWidgetExtension(0, 0, 0, 20, 8, TextCase.DEFAULT, null, null);
-		fieldLeftBottom = new TextFieldWidgetExtension(0, 0, 0, 20, 8, TextCase.DEFAULT, null, null);
-		fieldRightTop = new TextFieldWidgetExtension(0, 0, 0, 20, 8, TextCase.DEFAULT, null, null);
-		fieldRightBottom = new TextFieldWidgetExtension(0, 0, 0, 20, 8, TextCase.DEFAULT, null, null);
 		checkboxPole = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), showPole, checked -> this.showPole = checked);
+		checkboxAutoMtr = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), autoMtr, checked -> this.autoMtr = checked);
 
 		buttonSave = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.save"), button -> {
 			final String lt = safeVal(fieldLeftTop.getText2(), "1");
-			final String lb = safeVal(fieldLeftBottom.getText2(), this.signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR ? "A" : "1");
+			final String lm = safeVal(fieldLeftMid.getText2(), this.signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR ? "A" : "1");
+			final String lb = safeVal(fieldLeftBottom.getText2(), "A");
 			final String rt = safeVal(fieldRightTop.getText2(), "1");
-			final String rb = safeVal(fieldRightBottom.getText2(), this.signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR ? "A" : "2");
+			final String rm = safeVal(fieldRightMid.getText2(), this.signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR ? "A" : "2");
+			final String rb = safeVal(fieldRightBottom.getText2(), "A");
 			final boolean pole = checkboxPole.isChecked2();
+			final boolean auto = checkboxAutoMtr.isChecked2();
 
 			final BlockEntity entity = MinecraftClient.getInstance().getWorldMapped().getBlockEntity(blockPos);
 			if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
@@ -79,12 +118,15 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 				signEntity.setSignMode(this.signMode);
 				signEntity.setWingsMode(this.wingsMode);
 				signEntity.setLeftTop(lt);
+				signEntity.setLeftMid(lm);
 				signEntity.setLeftBottom(lb);
 				signEntity.setRightTop(rt);
+				signEntity.setRightMid(rm);
 				signEntity.setRightBottom(rb);
 				signEntity.setShowPole(pole);
+				signEntity.setAutoMtr(auto);
 			}
-			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdatePlatformSign(blockPos, this.signMode, this.wingsMode, lt, lb, rt, rb, pole));
+			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdatePlatformSign(blockPos, this.signMode, this.wingsMode, lt, lm, lb, rt, rm, rb, pole, auto));
 			onClose2();
 		});
 		buttonCancel = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.cancel"), button -> onClose2());
@@ -99,8 +141,12 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		switch (signMode) {
 			case BlockEntityPlatformSign.MODE_TRACK_SECTOR:
 				return "gui.mtr_polish_pack.mode_track_sector";
+			case BlockEntityPlatformSign.MODE_PLATFORM_TRACK_SECTOR:
+				return "gui.mtr_polish_pack.mode_platform_track_sector";
 			case BlockEntityPlatformSign.MODE_PLATFORM_ONLY:
 				return "gui.mtr_polish_pack.mode_platform_only";
+			case BlockEntityPlatformSign.MODE_TRACK_ONLY:
+				return "gui.mtr_polish_pack.mode_track_only";
 			case BlockEntityPlatformSign.MODE_SECTOR_ONLY:
 				return "gui.mtr_polish_pack.mode_sector_only";
 			case BlockEntityPlatformSign.MODE_PLATFORM_TRACK:
@@ -127,36 +173,49 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 
 		addChild(new ClickableWidget(buttonMode));
 		addChild(new ClickableWidget(buttonWings));
+		addChild(new ClickableWidget(buttonFetchMtr));
 		addChild(new ClickableWidget(fieldLeftTop));
+		addChild(new ClickableWidget(fieldLeftMid));
 		addChild(new ClickableWidget(fieldLeftBottom));
 		addChild(new ClickableWidget(fieldRightTop));
+		addChild(new ClickableWidget(fieldRightMid));
 		addChild(new ClickableWidget(fieldRightBottom));
 		addChild(new ClickableWidget(checkboxPole));
+		addChild(new ClickableWidget(checkboxAutoMtr));
 		addChild(new ClickableWidget(buttonSave));
 		addChild(new ClickableWidget(buttonCancel));
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
 
-		IDrawing.setPositionAndWidth(buttonMode, centerX - 115, centerY - 78, 130);
-		IDrawing.setPositionAndWidth(buttonWings, centerX + 20, centerY - 78, 95);
+		IDrawing.setPositionAndWidth(buttonMode, centerX - 135, centerY - 94, 165);
+		IDrawing.setPositionAndWidth(buttonWings, centerX + 35, centerY - 94, 100);
+		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX - 135, centerY - 70, 270);
 
-		IDrawing.setPositionAndWidth(fieldLeftTop, centerX - 115, centerY - 34, 100);
-		IDrawing.setPositionAndWidth(fieldLeftBottom, centerX - 115, centerY + 6, 100);
-		IDrawing.setPositionAndWidth(fieldRightTop, centerX + 15, centerY - 34, 100);
-		IDrawing.setPositionAndWidth(fieldRightBottom, centerX + 15, centerY + 6, 100);
+		IDrawing.setPositionAndWidth(fieldLeftTop, centerX - 135, centerY - 32, 120);
+		IDrawing.setPositionAndWidth(fieldLeftMid, centerX - 135, centerY - 2, 120);
+		IDrawing.setPositionAndWidth(fieldLeftBottom, centerX - 135, centerY + 28, 120);
 
-		IDrawing.setPositionAndWidth(checkboxPole, centerX - 115, centerY + 38, 20);
-		IDrawing.setPositionAndWidth(buttonSave, centerX - 115, centerY + 68, 110);
-		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 68, 110);
+		IDrawing.setPositionAndWidth(fieldRightTop, centerX + 15, centerY - 32, 120);
+		IDrawing.setPositionAndWidth(fieldRightMid, centerX + 15, centerY - 2, 120);
+		IDrawing.setPositionAndWidth(fieldRightBottom, centerX + 15, centerY + 28, 120);
+
+		IDrawing.setPositionAndWidth(checkboxPole, centerX - 135, centerY + 54, 20);
+		IDrawing.setPositionAndWidth(checkboxAutoMtr, centerX + 15, centerY + 54, 20);
+
+		IDrawing.setPositionAndWidth(buttonSave, centerX - 135, centerY + 82, 130);
+		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 82, 130);
 
 		buttonMode.setMessage2(Text.cast(TextHelper.translatable(getModeKey())));
 		buttonWings.setMessage2(Text.cast(TextHelper.translatable(getWingsKey())));
 		checkboxPole.setChecked(showPole);
+		checkboxAutoMtr.setChecked(autoMtr);
 
 		initField(fieldLeftTop, leftTop);
+		initField(fieldLeftMid, leftMid);
 		initField(fieldLeftBottom, leftBottom);
 		initField(fieldRightTop, rightTop);
+		initField(fieldRightMid, rightMid);
 		initField(fieldRightBottom, rightBottom);
 
 		updateVisibility();
@@ -169,23 +228,37 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		field.setSelectionEnd2(0);
 	}
 
+	private int getRowCount() {
+		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK_SECTOR) {
+			return 3;
+		}
+		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR) {
+			return 2;
+		}
+		return 1;
+	}
+
 	private void updateVisibility() {
-		final boolean twoRows = (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR);
+		final int rows = getRowCount();
 		final boolean hasLeft = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
 		final boolean hasRight = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
 
 		fieldLeftTop.setVisibleMapped(hasLeft);
-		fieldLeftBottom.setVisibleMapped(hasLeft && twoRows);
+		fieldLeftMid.setVisibleMapped(hasLeft && rows >= 2);
+		fieldLeftBottom.setVisibleMapped(hasLeft && rows >= 3);
 		fieldRightTop.setVisibleMapped(hasRight);
-		fieldRightBottom.setVisibleMapped(hasRight && twoRows);
+		fieldRightMid.setVisibleMapped(hasRight && rows >= 2);
+		fieldRightBottom.setVisibleMapped(hasRight && rows >= 3);
 	}
 
 	@Override
 	public void tick2() {
 		super.tick2();
 		fieldLeftTop.tick2();
+		fieldLeftMid.tick2();
 		fieldLeftBottom.tick2();
 		fieldRightTop.tick2();
+		fieldRightMid.tick2();
 		fieldRightBottom.tick2();
 	}
 
@@ -195,44 +268,55 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
-		final boolean twoRows = (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR);
+		final int rows = getRowCount();
 		final boolean hasLeft = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
 		final boolean hasRight = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
 
-		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"), centerX, centerY - 102, -1);
+		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"), centerX, centerY - 112, -1);
 
-		final String topLabelKey;
-		final String botLabelKey;
-		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK) {
-			topLabelKey = "gui.mtr_polish_pack.field_platform";
-			botLabelKey = "gui.mtr_polish_pack.field_track";
+		final String l1Key;
+		final String l2Key;
+		final String l3Key = "gui.mtr_polish_pack.field_sector";
+		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK_SECTOR) {
+			l1Key = "gui.mtr_polish_pack.field_platform";
+			l2Key = "gui.mtr_polish_pack.field_track";
 		} else if (signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR) {
-			topLabelKey = "gui.mtr_polish_pack.field_track";
-			botLabelKey = "gui.mtr_polish_pack.field_sector";
+			l1Key = "gui.mtr_polish_pack.field_track";
+			l2Key = "gui.mtr_polish_pack.field_sector";
 		} else if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_ONLY) {
-			topLabelKey = "gui.mtr_polish_pack.field_platform";
-			botLabelKey = "gui.mtr_polish_pack.field_track";
+			l1Key = "gui.mtr_polish_pack.field_platform";
+			l2Key = "gui.mtr_polish_pack.field_track";
+		} else if (signMode == BlockEntityPlatformSign.MODE_TRACK_ONLY) {
+			l1Key = "gui.mtr_polish_pack.field_track";
+			l2Key = "gui.mtr_polish_pack.field_sector";
 		} else {
-			topLabelKey = "gui.mtr_polish_pack.field_sector";
-			botLabelKey = "gui.mtr_polish_pack.field_sector";
+			l1Key = "gui.mtr_polish_pack.field_sector";
+			l2Key = "gui.mtr_polish_pack.field_sector";
 		}
 
 		if (hasLeft) {
-			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_left"), centerX - 115, centerY - 54, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
-			graphicsHolder.drawText(TextHelper.translatable(topLabelKey), centerX - 115, centerY - 44, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
-			if (twoRows) {
-				graphicsHolder.drawText(TextHelper.translatable(botLabelKey), centerX - 115, centerY - 4, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_left"), centerX - 135, centerY - 48, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable(l1Key), centerX - 135, centerY - 41, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			if (rows >= 2) {
+				graphicsHolder.drawText(TextHelper.translatable(l2Key), centerX - 135, centerY - 11, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			}
+			if (rows >= 3) {
+				graphicsHolder.drawText(TextHelper.translatable(l3Key), centerX - 135, centerY + 19, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			}
 		}
 		if (hasRight) {
-			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_right"), centerX + 15, centerY - 54, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
-			graphicsHolder.drawText(TextHelper.translatable(topLabelKey), centerX + 15, centerY - 44, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
-			if (twoRows) {
-				graphicsHolder.drawText(TextHelper.translatable(botLabelKey), centerX + 15, centerY - 4, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_right"), centerX + 15, centerY - 48, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable(l1Key), centerX + 15, centerY - 41, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			if (rows >= 2) {
+				graphicsHolder.drawText(TextHelper.translatable(l2Key), centerX + 15, centerY - 11, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			}
+			if (rows >= 3) {
+				graphicsHolder.drawText(TextHelper.translatable(l3Key), centerX + 15, centerY + 19, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			}
 		}
 
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.show_pole"), centerX - 90, centerY + 44, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.show_pole"), centerX - 112, centerY + 60, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.auto_mtr_tracks"), centerX + 38, centerY + 60, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
 
 		super.render(graphicsHolder, mouseX, mouseY, tickDelta);
 	}

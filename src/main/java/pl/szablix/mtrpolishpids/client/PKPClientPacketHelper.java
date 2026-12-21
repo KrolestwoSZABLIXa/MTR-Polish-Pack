@@ -26,11 +26,11 @@ public final class PKPClientPacketHelper {
 		MinecraftClient.getInstance().openScreen(new Screen(new StationSignConfigScreen(blockPos, stationName, widthBlocks, mountType, backlit)));
 	}
 
-	public static void openPlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftBottom, String rightTop, String rightBottom, boolean showPole) {
-		MinecraftClient.getInstance().openScreen(new Screen(new PlatformSignConfigScreen(blockPos, signMode, wingsMode, leftTop, leftBottom, rightTop, rightBottom, showPole)));
+	public static void openPlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
+		MinecraftClient.getInstance().openScreen(new Screen(new PlatformSignConfigScreen(blockPos, signMode, wingsMode, leftTop, leftMid, leftBottom, rightTop, rightMid, rightBottom, showPole, autoMtr)));
 	}
 
-	public static void openTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided) {
-		MinecraftClient.getInstance().openScreen(new Screen(new TimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided)));
+	public static void openTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
+		MinecraftClient.getInstance().openScreen(new Screen(new TimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter)));
 	}
 }

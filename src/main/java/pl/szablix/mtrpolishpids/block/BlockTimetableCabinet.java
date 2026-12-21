@@ -52,7 +52,10 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 							cab.getFriezeMode(),
 							cab.getPosterFront(),
 							cab.getPosterBack(),
-							cab.isTwoSided()
+							cab.isTwoSided(),
+							cab.getPanelCount(),
+							cab.getPlatformFilter(),
+							cab.getRouteFilter()
 					));
 				}
 			}
@@ -117,16 +120,14 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 		final IBlock.EnumThird third = IBlock.getStatePropertySafe(state, THIRD);
 		switch (third) {
 			case UPPER:
-				// Top of frieze ends at 2.32m -> 5.12 px into 3rd block
-				return IBlock.getVoxelShapeByDirection(0.3, 0, 6.5, 15.7, 5.5, 9.5, facing);
+				return IBlock.getVoxelShapeByDirection(0, 0, 6.2, 16, 9, 9.8, facing);
 			case MIDDLE:
-				return IBlock.getVoxelShapeByDirection(0.3, 0, 6.5, 15.7, 16, 9.5, facing);
+				return IBlock.getVoxelShapeByDirection(0, 0, 6.2, 16, 16, 9.8, facing);
 			case LOWER:
 			default:
-				// Two legs up to 0.77m + lower part of cabinet box
-				final VoxelShape leftLeg = IBlock.getVoxelShapeByDirection(0.3, 0, 7, 1.5, 16, 9, facing);
-				final VoxelShape rightLeg = IBlock.getVoxelShapeByDirection(14.5, 0, 7, 15.7, 16, 9, facing);
-				final VoxelShape boxBottom = IBlock.getVoxelShapeByDirection(0.3, 12.3, 6.5, 15.7, 16, 9.5, facing);
+				final VoxelShape leftLeg = IBlock.getVoxelShapeByDirection(0, 0, 6.8, 1.5, 16, 9.2, facing);
+				final VoxelShape rightLeg = IBlock.getVoxelShapeByDirection(14.5, 0, 6.8, 16, 16, 9.2, facing);
+				final VoxelShape boxBottom = IBlock.getVoxelShapeByDirection(0, 13.0, 6.2, 16, 16, 9.8, facing);
 				return VoxelShapes.union(VoxelShapes.union(leftLeg, rightLeg), boxBottom);
 		}
 	}

@@ -15,6 +15,9 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 	private final int posterFront;
 	private final int posterBack;
 	private final boolean twoSided;
+	private final int panelCount;
+	private final String platformFilter;
+	private final String routeFilter;
 
 	public PacketOpenTimetableCabinetConfigScreen(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -24,9 +27,12 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 		this.posterFront = receiver.readInt();
 		this.posterBack = receiver.readInt();
 		this.twoSided = receiver.readBoolean();
+		this.panelCount = receiver.readInt();
+		this.platformFilter = receiver.readString();
+		this.routeFilter = receiver.readString();
 	}
 
-	public PacketOpenTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided) {
+	public PacketOpenTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.logoText = logoText;
@@ -34,6 +40,9 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 		this.posterFront = posterFront;
 		this.posterBack = posterBack;
 		this.twoSided = twoSided;
+		this.panelCount = panelCount;
+		this.platformFilter = platformFilter;
+		this.routeFilter = routeFilter;
 	}
 
 	@Override
@@ -45,10 +54,13 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 		sender.writeInt(posterFront);
 		sender.writeInt(posterBack);
 		sender.writeBoolean(twoSided);
+		sender.writeInt(panelCount);
+		sender.writeString(platformFilter);
+		sender.writeString(routeFilter);
 	}
 
 	@Override
 	public void runClient() {
-		PKPClientPacketHelper.openTimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided);
+		PKPClientPacketHelper.openTimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter);
 	}
 }

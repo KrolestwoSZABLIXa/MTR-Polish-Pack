@@ -28,28 +28,36 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 	private int posterFront;
 	private int posterBack;
 	private boolean twoSided;
+	private int panelCount;
+	private String platformFilter;
+	private String routeFilter;
 
 	private final TextFieldWidgetExtension fieldStationName;
 	private final ButtonWidgetExtension buttonFetchMtr;
-	private final TextFieldWidgetExtension fieldLogoText;
 	private ButtonWidgetExtension buttonFriezeMode;
+	private ButtonWidgetExtension buttonPanelCount;
+	private final TextFieldWidgetExtension fieldPlatformFilter;
+	private final TextFieldWidgetExtension fieldRouteFilter;
 	private ButtonWidgetExtension buttonPosterFront;
 	private ButtonWidgetExtension buttonPosterBack;
 	private final CheckboxWidgetExtension checkboxTwoSided;
 	private final ButtonWidgetExtension buttonSave;
 	private final ButtonWidgetExtension buttonCancel;
 
-	public TimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided) {
+	public TimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
 		super(TextHelper.translatable("gui.mtr_polish_pack.cabinet_title"));
 		this.blockPos = blockPos;
 		this.stationName = stationName;
-		this.logoText = logoText;
+		this.logoText = logoText == null ? "" : logoText;
 		this.friezeMode = Math.max(0, Math.min(1, friezeMode));
 		this.posterFront = Math.max(0, Math.min(2, posterFront));
 		this.posterBack = Math.max(0, Math.min(2, posterBack));
 		this.twoSided = twoSided;
+		this.panelCount = Math.max(1, Math.min(3, panelCount));
+		this.platformFilter = platformFilter == null ? "" : platformFilter;
+		this.routeFilter = routeFilter == null ? "" : routeFilter;
 
-		fieldStationName = new TextFieldWidgetExtension(0, 0, 0, 20, 60, TextCase.DEFAULT, null, null);
+		fieldStationName = new TextFieldWidgetExtension(0, 0, 0, 18, 60, TextCase.DEFAULT, null, null);
 		buttonFetchMtr = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.fetch_mtr_station"), button -> {
 			final Station station = InitClient.findStation(blockPos);
 			if (station != null && !station.getName().isEmpty()) {
@@ -59,12 +67,19 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 				}
 			}
 		});
-		fieldLogoText = new TextFieldWidgetExtension(0, 0, 0, 20, 24, TextCase.DEFAULT, null, null);
 
 		buttonFriezeMode = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getFriezeKey()), button -> {
 			this.friezeMode = (this.friezeMode + 1) % 2;
 			this.buttonFriezeMode.setMessage2(Text.cast(TextHelper.translatable(getFriezeKey())));
 		});
+		buttonPanelCount = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getPanelCountKey()), button -> {
+			this.panelCount = (this.panelCount % 3) + 1;
+			this.buttonPanelCount.setMessage2(Text.cast(TextHelper.translatable(getPanelCountKey())));
+		});
+
+		fieldPlatformFilter = new TextFieldWidgetExtension(0, 0, 0, 18, 40, TextCase.DEFAULT, null, null);
+		fieldRouteFilter = new TextFieldWidgetExtension(0, 0, 0, 18, 60, TextCase.DEFAULT, null, null);
+
 		buttonPosterFront = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getPosterKey(true, this.posterFront)), button -> {
 			this.posterFront = (this.posterFront + 1) % 3;
 			this.buttonPosterFront.setMessage2(Text.cast(TextHelper.translatable(getPosterKey(true, this.posterFront))));
@@ -75,7 +90,7 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 		});
 		checkboxTwoSided = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), twoSided, checked -> {
 			this.twoSided = checked;
-			buttonPosterBack.setVisibleMapped(checked);
+			this.buttonPosterBack.setVisibleMapped(checked);
 		});
 
 		buttonSave = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.save"), button -> {
@@ -83,22 +98,23 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 			if (name.isEmpty()) {
 				name = "Bydgoszcz Wsch\u00f3d";
 			}
-			String logo = fieldLogoText.getText2().trim();
-			if (logo.isEmpty()) {
-				logo = "PKP PLK";
-			}
+			final String pFilter = fieldPlatformFilter.getText2().trim();
+			final String rFilter = fieldRouteFilter.getText2().trim();
 			final boolean ts = checkboxTwoSided.isChecked2();
 			final BlockEntity entity = MinecraftClient.getInstance().getWorldMapped().getBlockEntity(blockPos);
 			if (entity != null && entity.data instanceof BlockEntityTimetableCabinet) {
 				final BlockEntityTimetableCabinet cab = (BlockEntityTimetableCabinet) entity.data;
 				cab.setStationName(name);
-				cab.setLogoText(logo);
+				cab.setLogoText(this.logoText);
 				cab.setFriezeMode(this.friezeMode);
 				cab.setPosterFront(this.posterFront);
 				cab.setPosterBack(this.posterBack);
 				cab.setTwoSided(ts);
+				cab.setPanelCount(this.panelCount);
+				cab.setPlatformFilter(pFilter);
+				cab.setRouteFilter(rFilter);
 			}
-			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdateTimetableCabinet(blockPos, name, logo, this.friezeMode, this.posterFront, this.posterBack, ts));
+			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdateTimetableCabinet(blockPos, name, this.logoText, this.friezeMode, this.posterFront, this.posterBack, ts, this.panelCount, pFilter, rFilter));
 			onClose2();
 		});
 		buttonCancel = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.cancel"), button -> onClose2());
@@ -108,6 +124,15 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 		return friezeMode == BlockEntityTimetableCabinet.FRIEZE_INFO
 				? "gui.mtr_polish_pack.frieze_info"
 				: "gui.mtr_polish_pack.frieze_station";
+	}
+
+	private String getPanelCountKey() {
+		if (panelCount == 2) {
+			return "gui.mtr_polish_pack.cabinet_panels_2";
+		} else if (panelCount == 3) {
+			return "gui.mtr_polish_pack.cabinet_panels_3";
+		}
+		return "gui.mtr_polish_pack.cabinet_panels_1";
 	}
 
 	private static String getPosterKey(boolean front, int mode) {
@@ -129,51 +154,60 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 
 		addChild(new ClickableWidget(fieldStationName));
 		addChild(new ClickableWidget(buttonFetchMtr));
-		addChild(new ClickableWidget(fieldLogoText));
 		addChild(new ClickableWidget(buttonFriezeMode));
+		addChild(new ClickableWidget(buttonPanelCount));
+		addChild(new ClickableWidget(fieldPlatformFilter));
+		addChild(new ClickableWidget(fieldRouteFilter));
 		addChild(new ClickableWidget(buttonPosterFront));
-		addChild(new ClickableWidget(buttonPosterBack));
 		addChild(new ClickableWidget(checkboxTwoSided));
+		addChild(new ClickableWidget(buttonPosterBack));
 		addChild(new ClickableWidget(buttonSave));
 		addChild(new ClickableWidget(buttonCancel));
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
 
-		IDrawing.setPositionAndWidth(fieldStationName, centerX - 115, centerY - 82, 160);
-		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX + 50, centerY - 82, 65);
-		IDrawing.setPositionAndWidth(fieldLogoText, centerX - 115, centerY - 46, 110);
-		IDrawing.setPositionAndWidth(buttonFriezeMode, centerX + 2, centerY - 46, 113);
+		IDrawing.setPositionAndWidth(fieldStationName, centerX - 130, centerY - 90, 190);
+		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX + 65, centerY - 91, 65);
 
-		IDrawing.setPositionAndWidth(buttonPosterFront, centerX - 115, centerY - 14, 230);
-		IDrawing.setPositionAndWidth(checkboxTwoSided, centerX - 115, centerY + 14, 20);
-		IDrawing.setPositionAndWidth(buttonPosterBack, centerX - 115, centerY + 40, 230);
+		IDrawing.setPositionAndWidth(buttonFriezeMode, centerX - 130, centerY - 64, 130);
+		IDrawing.setPositionAndWidth(buttonPanelCount, centerX + 5, centerY - 64, 125);
 
-		IDrawing.setPositionAndWidth(buttonSave, centerX - 115, centerY + 72, 110);
-		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 72, 110);
+		IDrawing.setPositionAndWidth(fieldPlatformFilter, centerX - 130, centerY - 26, 125);
+		IDrawing.setPositionAndWidth(fieldRouteFilter, centerX + 5, centerY - 26, 125);
+
+		IDrawing.setPositionAndWidth(buttonPosterFront, centerX - 130, centerY + 2, 260);
+		IDrawing.setPositionAndWidth(checkboxTwoSided, centerX - 130, centerY + 28, 20);
+		IDrawing.setPositionAndWidth(buttonPosterBack, centerX - 130, centerY + 52, 260);
+
+		IDrawing.setPositionAndWidth(buttonSave, centerX - 130, centerY + 82, 125);
+		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 82, 125);
 
 		buttonFriezeMode.setMessage2(Text.cast(TextHelper.translatable(getFriezeKey())));
+		buttonPanelCount.setMessage2(Text.cast(TextHelper.translatable(getPanelCountKey())));
 		buttonPosterFront.setMessage2(Text.cast(TextHelper.translatable(getPosterKey(true, posterFront))));
 		buttonPosterBack.setMessage2(Text.cast(TextHelper.translatable(getPosterKey(false, posterBack))));
 		checkboxTwoSided.setChecked(twoSided);
 		buttonPosterBack.setVisibleMapped(twoSided);
 
-		fieldStationName.setEditableColor2(0xFFFFFFFF);
-		fieldStationName.setText2(stationName == null ? "" : stationName);
-		fieldStationName.setSelectionStart2(0);
-		fieldStationName.setSelectionEnd2(0);
+		initField(fieldStationName, stationName);
+		initField(fieldPlatformFilter, platformFilter);
+		initField(fieldRouteFilter, routeFilter);
+	}
 
-		fieldLogoText.setEditableColor2(0xFFFFFFFF);
-		fieldLogoText.setText2(logoText == null ? "PKP PLK" : logoText);
-		fieldLogoText.setSelectionStart2(0);
-		fieldLogoText.setSelectionEnd2(0);
+	private static void initField(TextFieldWidgetExtension field, String value) {
+		field.setEditableColor2(0xFFFFFFFF);
+		field.setText2(value == null ? "" : value);
+		field.setSelectionStart2(0);
+		field.setSelectionEnd2(0);
 	}
 
 	@Override
 	public void tick2() {
 		super.tick2();
 		fieldStationName.tick2();
-		fieldLogoText.tick2();
+		fieldPlatformFilter.tick2();
+		fieldRouteFilter.tick2();
 	}
 
 	@Override
@@ -182,10 +216,11 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
-		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.cabinet_title"), centerX, centerY - 106, -1);
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.station_name"), centerX - 115, centerY - 94, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.logo_text"), centerX - 115, centerY - 58, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.cabinet_two_sided"), centerX - 90, centerY + 20, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.cabinet_title"), centerX, centerY - 112, -1);
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.station_name"), centerX - 130, centerY - 101, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.platform_filter"), centerX - 130, centerY - 37, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.route_filter"), centerX + 5, centerY - 37, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.cabinet_two_sided"), centerX - 105, centerY + 34, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
 
 		super.render(graphicsHolder, mouseX, mouseY, tickDelta);
 	}

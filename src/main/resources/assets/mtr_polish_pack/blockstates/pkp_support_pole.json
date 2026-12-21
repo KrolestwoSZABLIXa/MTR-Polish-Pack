@@ -1,0 +1,11 @@
+{
+	"multipart": [
+		{ "when": { "beam_only": "false" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_post" } },
+		{ "when": { "beam_only": "true" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_hub" } },
+		{ "when": { "north": "true" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_arm" } },
+		{ "when": { "east": "true" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_arm", "y": 90 } },
+		{ "when": { "south": "true" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_arm", "y": 180 } },
+		{ "when": { "west": "true" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_arm", "y": 270 } },
+		{ "when": { "pids_below": "true" }, "apply": { "model": "mtr_polish_pack:block/pkp_support_pole_pids_clamp" } }
+	]
+}
