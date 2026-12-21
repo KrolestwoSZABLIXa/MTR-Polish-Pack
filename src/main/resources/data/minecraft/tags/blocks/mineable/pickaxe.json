@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "mtr_polish_pack:pkp_pids_kzl",
-    "mtr_polish_pack:city_sign"
+    "mtr_polish_pack:city_sign",
+    "mtr_polish_pack:pkp_station_sign",
+    "mtr_polish_pack:pkp_platform_sign",
+    "mtr_polish_pack:pkp_timetable_cabinet"
   ]
 }
