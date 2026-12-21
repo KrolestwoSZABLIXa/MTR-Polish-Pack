@@ -2,8 +2,14 @@ package pl.szablix.mtrpolishpids;
 
 import pl.szablix.mtrpolishpids.block.BlockCitySign;
 import pl.szablix.mtrpolishpids.block.BlockPKPPIDS;
+import pl.szablix.mtrpolishpids.block.BlockPlatformSign;
+import pl.szablix.mtrpolishpids.block.BlockStationSign;
+import pl.szablix.mtrpolishpids.block.BlockTimetableCabinet;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityCitySign;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPKPPIDS;
+import pl.szablix.mtrpolishpids.block.entity.BlockEntityPlatformSign;
+import pl.szablix.mtrpolishpids.block.entity.BlockEntityStationSign;
+import pl.szablix.mtrpolishpids.block.entity.BlockEntityTimetableCabinet;
 import net.fabricmc.api.ModInitializer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -54,6 +60,42 @@ public class MTRPolishPIDS implements ModInitializer {
 			BLOCK_CITY_SIGN::get
 	);
 
+	public static final BlockRegistryObject BLOCK_STATION_SIGN = REGISTRY.registerBlockWithBlockItem(
+			new Identifier(MOD_ID, "pkp_station_sign"),
+			() -> new Block(new BlockStationSign()),
+			CREATIVE_TAB
+	);
+
+	public static final BlockEntityTypeRegistryObject<BlockEntityStationSign> BLOCK_ENTITY_TYPE_STATION_SIGN = REGISTRY.registerBlockEntityType(
+			new Identifier(MOD_ID, "pkp_station_sign"),
+			BlockEntityStationSign::new,
+			BLOCK_STATION_SIGN::get
+	);
+
+	public static final BlockRegistryObject BLOCK_PLATFORM_SIGN = REGISTRY.registerBlockWithBlockItem(
+			new Identifier(MOD_ID, "pkp_platform_sign"),
+			() -> new Block(new BlockPlatformSign()),
+			CREATIVE_TAB
+	);
+
+	public static final BlockEntityTypeRegistryObject<BlockEntityPlatformSign> BLOCK_ENTITY_TYPE_PLATFORM_SIGN = REGISTRY.registerBlockEntityType(
+			new Identifier(MOD_ID, "pkp_platform_sign"),
+			BlockEntityPlatformSign::new,
+			BLOCK_PLATFORM_SIGN::get
+	);
+
+	public static final BlockRegistryObject BLOCK_TIMETABLE_CABINET = REGISTRY.registerBlockWithBlockItem(
+			new Identifier(MOD_ID, "pkp_timetable_cabinet"),
+			() -> new Block(new BlockTimetableCabinet()),
+			CREATIVE_TAB
+	);
+
+	public static final BlockEntityTypeRegistryObject<BlockEntityTimetableCabinet> BLOCK_ENTITY_TYPE_TIMETABLE_CABINET = REGISTRY.registerBlockEntityType(
+			new Identifier(MOD_ID, "pkp_timetable_cabinet"),
+			BlockEntityTimetableCabinet::new,
+			BLOCK_TIMETABLE_CABINET::get
+	);
+
 	@Override
 	public void onInitialize() {
 		LOGGER.info("Initializing MTR Polish Pack mod...");
@@ -62,6 +104,12 @@ public class MTRPolishPIDS implements ModInitializer {
 		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdatePKPPIDSClock.class, pl.szablix.mtrpolishpids.packet.PacketUpdatePKPPIDSClock::new);
 		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketOpenCitySignConfigScreen.class, pl.szablix.mtrpolishpids.packet.PacketOpenCitySignConfigScreen::new);
 		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdateCitySign.class, pl.szablix.mtrpolishpids.packet.PacketUpdateCitySign::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketOpenStationSignConfigScreen.class, pl.szablix.mtrpolishpids.packet.PacketOpenStationSignConfigScreen::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdateStationSign.class, pl.szablix.mtrpolishpids.packet.PacketUpdateStationSign::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketOpenPlatformSignConfigScreen.class, pl.szablix.mtrpolishpids.packet.PacketOpenPlatformSignConfigScreen::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdatePlatformSign.class, pl.szablix.mtrpolishpids.packet.PacketUpdatePlatformSign::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketOpenTimetableCabinetConfigScreen.class, pl.szablix.mtrpolishpids.packet.PacketOpenTimetableCabinetConfigScreen::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdateTimetableCabinet.class, pl.szablix.mtrpolishpids.packet.PacketUpdateTimetableCabinet::new);
 		REGISTRY.init();
 	}
 }

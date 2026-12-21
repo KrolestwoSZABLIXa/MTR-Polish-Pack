@@ -1,0 +1,63 @@
+package pl.szablix.mtrpolishpids.packet;
+
+import org.mtr.mapping.holder.BlockEntity;
+import org.mtr.mapping.holder.BlockPos;
+import org.mtr.mapping.holder.MinecraftServer;
+import org.mtr.mapping.holder.ServerPlayerEntity;
+import org.mtr.mapping.holder.World;
+import org.mtr.mapping.registry.PacketHandler;
+import org.mtr.mapping.tool.PacketBufferReceiver;
+import org.mtr.mapping.tool.PacketBufferSender;
+import org.mtr.mod.Init;
+import pl.szablix.mtrpolishpids.block.entity.BlockEntityStationSign;
+
+public class PacketUpdateStationSign extends PacketHandler {
+
+	private final BlockPos blockPos;
+	private final String stationName;
+	private final int widthBlocks;
+	private final int mountType;
+	private final boolean backlit;
+
+	public PacketUpdateStationSign(PacketBufferReceiver receiver) {
+		this.blockPos = BlockPos.fromLong(receiver.readLong());
+		this.stationName = receiver.readString();
+		this.widthBlocks = receiver.readInt();
+		this.mountType = receiver.readInt();
+		this.backlit = receiver.readBoolean();
+	}
+
+	public PacketUpdateStationSign(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit) {
+		this.blockPos = blockPos;
+		this.stationName = stationName;
+		this.widthBlocks = widthBlocks;
+		this.mountType = mountType;
+		this.backlit = backlit;
+	}
+
+	@Override
+	public void write(PacketBufferSender sender) {
+		sender.writeLong(blockPos.asLong());
+		sender.writeString(stationName);
+		sender.writeInt(widthBlocks);
+		sender.writeInt(mountType);
+		sender.writeBoolean(backlit);
+	}
+
+	@Override
+	public void runServer(MinecraftServer server, ServerPlayerEntity player) {
+		final World world = player.getEntityWorld();
+		if (world == null || !Init.isChunkLoaded(world, blockPos)) {
+			return;
+		}
+		final BlockEntity entity = world.getBlockEntity(blockPos);
+		if (entity != null && entity.data instanceof BlockEntityStationSign) {
+			final BlockEntityStationSign signEntity = (BlockEntityStationSign) entity.data;
+			signEntity.setStationName(stationName);
+			signEntity.setWidthBlocks(widthBlocks);
+			signEntity.setMountType(mountType);
+			signEntity.setBacklit(backlit);
+			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
+		}
+	}
+}
