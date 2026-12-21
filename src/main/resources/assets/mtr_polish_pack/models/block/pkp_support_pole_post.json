@@ -1,0 +1,20 @@
+{
+	"textures": {
+		"particle": "mtr_polish_pack:block/pkp_mount",
+		"pole": "mtr_polish_pack:block/pkp_mount"
+	},
+	"elements": [
+		{
+			"from": [ 6.75, 0.0, 6.75 ],
+			"to": [ 9.25, 16.0, 9.25 ],
+			"faces": {
+				"up": { "uv": [ 0, 0, 2.5, 2.5 ], "texture": "#pole" },
+				"down": { "uv": [ 0, 0, 2.5, 2.5 ], "texture": "#pole" },
+				"north": { "uv": [ 0, 0, 2.5, 16 ], "texture": "#pole" },
+				"south": { "uv": [ 0, 0, 2.5, 16 ], "texture": "#pole" },
+				"east": { "uv": [ 0, 0, 2.5, 16 ], "texture": "#pole" },
+				"west": { "uv": [ 0, 0, 2.5, 16 ], "texture": "#pole" }
+			}
+		}
+	]
+}

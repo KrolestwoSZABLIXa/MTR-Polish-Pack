@@ -8,10 +8,12 @@ import pl.szablix.mtrpolishpids.MTRPolishPIDS;
 
 public class BlockEntityPlatformSign extends BlockEntityExtension {
 
-	public static final int MODE_PLATFORM_TRACK = 0;
-	public static final int MODE_TRACK_SECTOR = 1;
-	public static final int MODE_PLATFORM_ONLY = 2;
-	public static final int MODE_SECTOR_ONLY = 3;
+	public static final int MODE_PLATFORM_TRACK = 0;        // 2 rows: peron + tor
+	public static final int MODE_TRACK_SECTOR = 1;          // 2 rows: tor + sektor
+	public static final int MODE_PLATFORM_TRACK_SECTOR = 2; // 3 rows: peron + tor + sektor
+	public static final int MODE_PLATFORM_ONLY = 3;         // 1 row: peron
+	public static final int MODE_TRACK_ONLY = 4;            // 1 row: tor
+	public static final int MODE_SECTOR_ONLY = 5;           // 1 row: sektor
 
 	public static final int WINGS_BOTH = 0;
 	public static final int WINGS_LEFT = 1;
@@ -20,18 +22,24 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	private static final String KEY_MODE = "sign_mode";
 	private static final String KEY_WINGS = "wings_mode";
 	private static final String KEY_LEFT_TOP = "left_top";
+	private static final String KEY_LEFT_MID = "left_mid";
 	private static final String KEY_LEFT_BOTTOM = "left_bottom";
 	private static final String KEY_RIGHT_TOP = "right_top";
+	private static final String KEY_RIGHT_MID = "right_mid";
 	private static final String KEY_RIGHT_BOTTOM = "right_bottom";
 	private static final String KEY_SHOW_POLE = "show_pole";
+	private static final String KEY_AUTO_MTR = "auto_mtr";
 
 	private int signMode = MODE_PLATFORM_TRACK;
 	private int wingsMode = WINGS_BOTH;
 	private String leftTop = "2";
-	private String leftBottom = "1";
+	private String leftMid = "1";
+	private String leftBottom = "A";
 	private String rightTop = "2";
-	private String rightBottom = "3";
+	private String rightMid = "3";
+	private String rightBottom = "A";
 	private boolean showPole = true;
+	private boolean autoMtr = false;
 
 	public BlockEntityPlatformSign(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_PLATFORM_SIGN.get(), pos, state);
@@ -40,13 +48,16 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	@Override
 	public void readCompoundTag(CompoundTag compoundTag) {
 		super.readCompoundTag(compoundTag);
-		signMode = compoundTag.contains(KEY_MODE) ? Math.max(0, Math.min(3, compoundTag.getInt(KEY_MODE))) : MODE_PLATFORM_TRACK;
+		signMode = compoundTag.contains(KEY_MODE) ? Math.max(0, Math.min(5, compoundTag.getInt(KEY_MODE))) : MODE_PLATFORM_TRACK;
 		wingsMode = compoundTag.contains(KEY_WINGS) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_WINGS))) : WINGS_BOTH;
 		leftTop = compoundTag.contains(KEY_LEFT_TOP) ? compoundTag.getString(KEY_LEFT_TOP) : "2";
-		leftBottom = compoundTag.contains(KEY_LEFT_BOTTOM) ? compoundTag.getString(KEY_LEFT_BOTTOM) : "1";
+		leftMid = compoundTag.contains(KEY_LEFT_MID) ? compoundTag.getString(KEY_LEFT_MID) : "1";
+		leftBottom = compoundTag.contains(KEY_LEFT_BOTTOM) ? compoundTag.getString(KEY_LEFT_BOTTOM) : "A";
 		rightTop = compoundTag.contains(KEY_RIGHT_TOP) ? compoundTag.getString(KEY_RIGHT_TOP) : "2";
-		rightBottom = compoundTag.contains(KEY_RIGHT_BOTTOM) ? compoundTag.getString(KEY_RIGHT_BOTTOM) : "3";
+		rightMid = compoundTag.contains(KEY_RIGHT_MID) ? compoundTag.getString(KEY_RIGHT_MID) : "3";
+		rightBottom = compoundTag.contains(KEY_RIGHT_BOTTOM) ? compoundTag.getString(KEY_RIGHT_BOTTOM) : "A";
 		showPole = !compoundTag.contains(KEY_SHOW_POLE) || compoundTag.getBoolean(KEY_SHOW_POLE);
+		autoMtr = compoundTag.contains(KEY_AUTO_MTR) && compoundTag.getBoolean(KEY_AUTO_MTR);
 	}
 
 	@Override
@@ -55,10 +66,13 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		compoundTag.putInt(KEY_MODE, signMode);
 		compoundTag.putInt(KEY_WINGS, wingsMode);
 		compoundTag.putString(KEY_LEFT_TOP, leftTop);
+		compoundTag.putString(KEY_LEFT_MID, leftMid);
 		compoundTag.putString(KEY_LEFT_BOTTOM, leftBottom);
 		compoundTag.putString(KEY_RIGHT_TOP, rightTop);
+		compoundTag.putString(KEY_RIGHT_MID, rightMid);
 		compoundTag.putString(KEY_RIGHT_BOTTOM, rightBottom);
 		compoundTag.putBoolean(KEY_SHOW_POLE, showPole);
+		compoundTag.putBoolean(KEY_AUTO_MTR, autoMtr);
 	}
 
 	public int getSignMode() {
@@ -66,7 +80,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	}
 
 	public void setSignMode(int signMode) {
-		this.signMode = Math.max(0, Math.min(3, signMode));
+		this.signMode = Math.max(0, Math.min(5, signMode));
 		markDirty2();
 	}
 
@@ -88,12 +102,21 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		markDirty2();
 	}
 
+	public String getLeftMid() {
+		return leftMid;
+	}
+
+	public void setLeftMid(String leftMid) {
+		this.leftMid = (leftMid == null || leftMid.trim().isEmpty()) ? "1" : leftMid.trim();
+		markDirty2();
+	}
+
 	public String getLeftBottom() {
 		return leftBottom;
 	}
 
 	public void setLeftBottom(String leftBottom) {
-		this.leftBottom = (leftBottom == null || leftBottom.trim().isEmpty()) ? "1" : leftBottom.trim();
+		this.leftBottom = (leftBottom == null || leftBottom.trim().isEmpty()) ? "A" : leftBottom.trim();
 		markDirty2();
 	}
 
@@ -106,12 +129,21 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		markDirty2();
 	}
 
+	public String getRightMid() {
+		return rightMid;
+	}
+
+	public void setRightMid(String rightMid) {
+		this.rightMid = (rightMid == null || rightMid.trim().isEmpty()) ? "2" : rightMid.trim();
+		markDirty2();
+	}
+
 	public String getRightBottom() {
 		return rightBottom;
 	}
 
 	public void setRightBottom(String rightBottom) {
-		this.rightBottom = (rightBottom == null || rightBottom.trim().isEmpty()) ? "2" : rightBottom.trim();
+		this.rightBottom = (rightBottom == null || rightBottom.trim().isEmpty()) ? "A" : rightBottom.trim();
 		markDirty2();
 	}
 
@@ -121,6 +153,15 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 
 	public void setShowPole(boolean showPole) {
 		this.showPole = showPole;
+		markDirty2();
+	}
+
+	public boolean isAutoMtr() {
+		return autoMtr;
+	}
+
+	public void setAutoMtr(boolean autoMtr) {
+		this.autoMtr = autoMtr;
 		markDirty2();
 	}
 }

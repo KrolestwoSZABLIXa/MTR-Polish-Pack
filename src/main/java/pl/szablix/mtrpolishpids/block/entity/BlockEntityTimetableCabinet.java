@@ -21,13 +21,19 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private static final String KEY_POSTER_FRONT = "poster_front";
 	private static final String KEY_POSTER_BACK = "poster_back";
 	private static final String KEY_TWO_SIDED = "two_sided";
+	private static final String KEY_PANEL_COUNT = "panel_count";
+	private static final String KEY_PLATFORM_FILTER = "platform_filter";
+	private static final String KEY_ROUTE_FILTER = "route_filter";
 
 	private String stationName = "Bydgoszcz Wsch\u00f3d";
-	private String logoText = "PKP PLK";
+	private String logoText = "";
 	private int friezeMode = FRIEZE_STATION;
 	private int posterFront = POSTER_DEPARTURES;
 	private int posterBack = POSTER_ARRIVALS;
 	private boolean twoSided = true;
+	private int panelCount = 1; // 1, 2, or 3 panels
+	private String platformFilter = "";
+	private String routeFilter = "";
 
 	public BlockEntityTimetableCabinet(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_TIMETABLE_CABINET.get(), pos, state);
@@ -37,11 +43,14 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	public void readCompoundTag(CompoundTag compoundTag) {
 		super.readCompoundTag(compoundTag);
 		stationName = compoundTag.contains(KEY_STATION_NAME) ? compoundTag.getString(KEY_STATION_NAME) : "Bydgoszcz Wsch\u00f3d";
-		logoText = compoundTag.contains(KEY_LOGO_TEXT) ? compoundTag.getString(KEY_LOGO_TEXT) : "PKP PLK";
+		logoText = compoundTag.contains(KEY_LOGO_TEXT) ? compoundTag.getString(KEY_LOGO_TEXT) : "";
 		friezeMode = compoundTag.contains(KEY_FRIEZE_MODE) ? Math.max(0, Math.min(1, compoundTag.getInt(KEY_FRIEZE_MODE))) : FRIEZE_STATION;
 		posterFront = compoundTag.contains(KEY_POSTER_FRONT) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_POSTER_FRONT))) : POSTER_DEPARTURES;
 		posterBack = compoundTag.contains(KEY_POSTER_BACK) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_POSTER_BACK))) : POSTER_ARRIVALS;
 		twoSided = !compoundTag.contains(KEY_TWO_SIDED) || compoundTag.getBoolean(KEY_TWO_SIDED);
+		panelCount = compoundTag.contains(KEY_PANEL_COUNT) ? Math.max(1, Math.min(3, compoundTag.getInt(KEY_PANEL_COUNT))) : 1;
+		platformFilter = compoundTag.contains(KEY_PLATFORM_FILTER) ? compoundTag.getString(KEY_PLATFORM_FILTER) : "";
+		routeFilter = compoundTag.contains(KEY_ROUTE_FILTER) ? compoundTag.getString(KEY_ROUTE_FILTER) : "";
 	}
 
 	@Override
@@ -53,6 +62,9 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		compoundTag.putInt(KEY_POSTER_FRONT, posterFront);
 		compoundTag.putInt(KEY_POSTER_BACK, posterBack);
 		compoundTag.putBoolean(KEY_TWO_SIDED, twoSided);
+		compoundTag.putInt(KEY_PANEL_COUNT, panelCount);
+		compoundTag.putString(KEY_PLATFORM_FILTER, platformFilter);
+		compoundTag.putString(KEY_ROUTE_FILTER, routeFilter);
 	}
 
 	public String getStationName() {
@@ -69,7 +81,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	}
 
 	public void setLogoText(String logoText) {
-		this.logoText = (logoText == null || logoText.trim().isEmpty()) ? "PKP PLK" : logoText.trim();
+		this.logoText = logoText == null ? "" : logoText.trim();
 		markDirty2();
 	}
 
@@ -106,6 +118,33 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 
 	public void setTwoSided(boolean twoSided) {
 		this.twoSided = twoSided;
+		markDirty2();
+	}
+
+	public int getPanelCount() {
+		return panelCount;
+	}
+
+	public void setPanelCount(int panelCount) {
+		this.panelCount = Math.max(1, Math.min(3, panelCount));
+		markDirty2();
+	}
+
+	public String getPlatformFilter() {
+		return platformFilter;
+	}
+
+	public void setPlatformFilter(String platformFilter) {
+		this.platformFilter = platformFilter == null ? "" : platformFilter.trim();
+		markDirty2();
+	}
+
+	public String getRouteFilter() {
+		return routeFilter;
+	}
+
+	public void setRouteFilter(String routeFilter) {
+		this.routeFilter = routeFilter == null ? "" : routeFilter.trim();
 		markDirty2();
 	}
 }

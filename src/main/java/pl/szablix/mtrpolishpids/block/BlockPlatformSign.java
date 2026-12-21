@@ -34,10 +34,13 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 							signEntity.getSignMode(),
 							signEntity.getWingsMode(),
 							signEntity.getLeftTop(),
+							signEntity.getLeftMid(),
 							signEntity.getLeftBottom(),
 							signEntity.getRightTop(),
+							signEntity.getRightMid(),
 							signEntity.getRightBottom(),
-							signEntity.isShowPole()
+							signEntity.isShowPole(),
+							signEntity.isAutoMtr()
 					));
 				}
 			}
@@ -58,13 +61,13 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 	@Override
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
-		return IBlock.getVoxelShapeByDirection(0, 0, 6, 16, 16, 10, facing);
+		return IBlock.getVoxelShapeByDirection(0, 0, 5.5, 16, 16, 10.5, facing);
 	}
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
-		return IBlock.getVoxelShapeByDirection(6, 0, 6, 10, 16, 10, facing);
+		return IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing);
 	}
 
 	@Override

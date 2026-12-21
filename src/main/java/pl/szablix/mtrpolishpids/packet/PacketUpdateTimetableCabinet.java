@@ -20,6 +20,9 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 	private final int posterFront;
 	private final int posterBack;
 	private final boolean twoSided;
+	private final int panelCount;
+	private final String platformFilter;
+	private final String routeFilter;
 
 	public PacketUpdateTimetableCabinet(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -29,9 +32,12 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		this.posterFront = receiver.readInt();
 		this.posterBack = receiver.readInt();
 		this.twoSided = receiver.readBoolean();
+		this.panelCount = receiver.readInt();
+		this.platformFilter = receiver.readString();
+		this.routeFilter = receiver.readString();
 	}
 
-	public PacketUpdateTimetableCabinet(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided) {
+	public PacketUpdateTimetableCabinet(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.logoText = logoText;
@@ -39,6 +45,9 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		this.posterFront = posterFront;
 		this.posterBack = posterBack;
 		this.twoSided = twoSided;
+		this.panelCount = panelCount;
+		this.platformFilter = platformFilter;
+		this.routeFilter = routeFilter;
 	}
 
 	@Override
@@ -50,6 +59,9 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		sender.writeInt(posterFront);
 		sender.writeInt(posterBack);
 		sender.writeBoolean(twoSided);
+		sender.writeInt(panelCount);
+		sender.writeString(platformFilter);
+		sender.writeString(routeFilter);
 	}
 
 	@Override
@@ -67,6 +79,9 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 			cab.setPosterFront(posterFront);
 			cab.setPosterBack(posterBack);
 			cab.setTwoSided(twoSided);
+			cab.setPanelCount(panelCount);
+			cab.setPlatformFilter(platformFilter);
+			cab.setRouteFilter(routeFilter);
 			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
 			world.updateListeners(blockPos.up(), world.getBlockState(blockPos.up()), world.getBlockState(blockPos.up()), 3);
 			world.updateListeners(blockPos.up(2), world.getBlockState(blockPos.up(2)), world.getBlockState(blockPos.up(2)), 3);

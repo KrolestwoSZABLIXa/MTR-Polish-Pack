@@ -1,0 +1,8 @@
+{
+	"variants": {
+		"facing=north": { "model": "mtr_polish_pack:block/pkp_pids_mount_extension" },
+		"facing=east": { "model": "mtr_polish_pack:block/pkp_pids_mount_extension", "y": 90 },
+		"facing=south": { "model": "mtr_polish_pack:block/pkp_pids_mount_extension", "y": 180 },
+		"facing=west": { "model": "mtr_polish_pack:block/pkp_pids_mount_extension", "y": 270 }
+	}
+}
