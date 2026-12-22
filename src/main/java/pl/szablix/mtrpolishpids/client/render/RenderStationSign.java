@@ -41,7 +41,7 @@ public class RenderStationSign extends BlockEntityRenderer<BlockEntityStationSig
 		final boolean autoWidth = entity.isAutoWidth();
 
 		final float halfW = entity.computeHalfWidth();
-		final float panelH = 0.84f;
+		final float panelH = 0.62f;
 
 		final PKPIpi2TextureManager.DynamicIpi2Texture tex = PKPIpi2TextureManager.getStationSignTexture(stationName, widthBlocks, autoWidth, halfW * 2.0f, panelH);
 		if (tex == null) {
@@ -56,7 +56,7 @@ public class RenderStationSign extends BlockEntityRenderer<BlockEntityStationSig
 		final float yTop;
 		final float zCenter;
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
-			yBottom = 0.08f;
+			yBottom = 0.19f;
 			yTop = yBottom + panelH;
 			zCenter = -0.455f;
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
@@ -64,7 +64,7 @@ public class RenderStationSign extends BlockEntityRenderer<BlockEntityStationSig
 			yTop = yBottom + panelH;
 			zCenter = 0.0f;
 		} else {
-			yTop = 0.72f;
+			yTop = 0.76f;
 			yBottom = yTop - panelH;
 			zCenter = 0.0f;
 		}

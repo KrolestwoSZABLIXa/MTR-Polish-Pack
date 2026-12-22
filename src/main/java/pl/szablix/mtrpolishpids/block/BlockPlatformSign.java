@@ -61,12 +61,63 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 	@Override
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
-		return IBlock.getVoxelShapeByDirection(0, 0, 5.5, 16, 16, 10.5, facing);
+		int mode = BlockEntityPlatformSign.MODE_PLATFORM_TRACK;
+		int wings = BlockEntityPlatformSign.WINGS_BOTH;
+		boolean showPole = true;
+		final BlockEntity entity = world.getBlockEntity(pos);
+		if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
+			final BlockEntityPlatformSign sign = (BlockEntityPlatformSign) entity.data;
+			mode = sign.getSignMode();
+			wings = sign.getWingsMode();
+			showPole = sign.isShowPole();
+		}
+
+		if (mode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
+			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
+				final double postPx = (1.48 + 0.055) * 16.0;
+				final VoxelShape l = IBlock.getVoxelShapeByDirection(8.0 - postPx - 1.0, 0, 7.0, 8.0 - postPx + 1.0, 16, 9.0, facing);
+				final VoxelShape r = IBlock.getVoxelShapeByDirection(8.0 + postPx - 1.0, 0, 7.0, 8.0 + postPx + 1.0, 16, 9.0, facing);
+				return VoxelShapes.union(l, r);
+			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
+				return IBlock.getVoxelShapeByDirection(-8, 1.5, 7.2, 24, 16, 8.8, facing);
+			} else {
+				final VoxelShape board = IBlock.getVoxelShapeByDirection(-8, 6.0, 7.2, 24, 16.0, 8.8, facing);
+				return showPole ? VoxelShapes.union(board, IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 6.0, 9.25, facing)) : board;
+			}
+		}
+
+		final double y1;
+		final double y2;
+		if (mode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK_SECTOR) {
+			y1 = 0.0;
+			y2 = 16.0;
+		} else if (mode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || mode == BlockEntityPlatformSign.MODE_TRACK_SECTOR) {
+			y1 = 1.8;
+			y2 = 14.2;
+		} else {
+			y1 = 4.8;
+			y2 = 11.2;
+		}
+
+		final double x1 = (wings == BlockEntityPlatformSign.WINGS_RIGHT) ? 6.75 : 0.0;
+		final double x2 = (wings == BlockEntityPlatformSign.WINGS_LEFT) ? 9.25 : 16.0;
+		VoxelShape shape = IBlock.getVoxelShapeByDirection(x1, y1, 7.2, x2, y2, 8.8, facing);
+		if (showPole) {
+			shape = VoxelShapes.union(shape, IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing));
+		}
+		return shape;
 	}
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+		final BlockEntity entity = world.getBlockEntity(pos);
+		if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
+			final BlockEntityPlatformSign sign = (BlockEntityPlatformSign) entity.data;
+			if (sign.getSignMode() == BlockEntityPlatformSign.MODE_WIDE_PNT && sign.getWingsMode() == BlockEntityPlatformSign.WINGS_BOTH) {
+				return getOutlineShape2(state, world, pos, context);
+			}
+		}
 		return IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing);
 	}
 

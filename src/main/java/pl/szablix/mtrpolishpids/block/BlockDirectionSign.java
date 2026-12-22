@@ -66,9 +66,10 @@ public class BlockDirectionSign extends BlockExtension implements DirectionHelpe
 			mount = ((BlockEntityDirectionSign) entity.data).getMountType();
 		}
 		if (mount == BlockEntityDirectionSign.MOUNT_SUSPENDED) {
-			return IBlock.getVoxelShapeByDirection(0, 3, 7.0, 16, 16, 9.0, facing);
+			return IBlock.getVoxelShapeByDirection(0, 4.0, 7.2, 16, 16.0, 8.8, facing);
 		}
-		return IBlock.getVoxelShapeByDirection(0, 3, 0, 16, 13, 2.0, facing);
+		// Renderer places wall sign at local -Z (zCenter=-0.47), which maps to z=14.0..16.0 in getVoxelShapeByDirection
+		return IBlock.getVoxelShapeByDirection(0, 3.5, 14.0, 16, 12.5, 16.0, facing);
 	}
 
 	@Override

@@ -67,16 +67,17 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 
 		final double halfWPx = Math.min(24.0, Math.max(8.0, halfW * 16.0));
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
-			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 1.5, 0, 8.0 + halfWPx, 15.0, 2.5, facing);
+			// Renderer places wall panel at local -Z (zCenter=-0.455), which maps to z=13.5..16.0 in getVoxelShapeByDirection
+			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 3.0, 13.5, 8.0 + halfWPx, 13.0, 16.0, facing);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
 			// Two outer posts only — completely open space underneath the board!
 			final double postPx = (halfW + 0.055f) * 16.0;
-			final VoxelShape leftPost = IBlock.getVoxelShapeByDirection(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
-			final VoxelShape rightPost = IBlock.getVoxelShapeByDirection(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
+			final VoxelShape leftPost = IBlock.getVoxelShapeByDirection(8.0 - postPx - 1.0, 0, 7.0, 8.0 - postPx + 1.0, 16, 9.0, facing);
+			final VoxelShape rightPost = IBlock.getVoxelShapeByDirection(8.0 + postPx - 1.0, 0, 7.0, 8.0 + postPx + 1.0, 16, 9.0, facing);
 			return VoxelShapes.union(leftPost, rightPost);
 		} else {
-			// Suspended board: covers panel & struts, open below
-			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 0, 7.0, 8.0 + halfWPx, 16, 9.0, facing);
+			// Suspended board (y=0.14..0.76 + struts to 1.0)
+			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 2.2, 7.2, 8.0 + halfWPx, 16.0, 8.8, facing);
 		}
 	}
 
