@@ -11,9 +11,11 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	public static final int FRIEZE_STATION = 0; // G+Tn30
 	public static final int FRIEZE_INFO = 1;    // G+I
 
-	public static final int POSTER_DEPARTURES = 0; // Yellow Odjazdy
-	public static final int POSTER_ARRIVALS = 1;   // White Przyjazdy
-	public static final int POSTER_INFO = 2;       // Passenger Info
+	public static final int POSTER_DEPARTURES = 0;           // Yellow Odjazdy
+	public static final int POSTER_ARRIVALS = 1;             // White Przyjazdy
+	public static final int POSTER_INFO = 2;                 // Passenger Info
+	public static final int POSTER_ROUTE_MAP = 3;            // MTR Route Map (route_sign_wall style)
+	public static final int POSTER_DEPARTURES_WITH_MAP = 4;  // Yellow Odjazdy + 1 panel MTR Route Map
 
 	private static final String KEY_STATION_NAME = "station_name";
 	private static final String KEY_LOGO_TEXT = "logo_text";
@@ -26,6 +28,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private static final String KEY_ROUTE_FILTER = "route_filter";
 	private static final String KEY_BACKLIT = "backlit";
 	private static final String KEY_SHOW_TRAIN_ICON = "show_train_icon";
+	private static final String KEY_ROUTE_MAP_PLATFORM_ID = "route_map_platform_id";
 
 	private String stationName = "Bydgoszcz Wsch\u00f3d";
 	private String logoText = "";
@@ -38,6 +41,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private String routeFilter = "";
 	private boolean backlit = false;
 	private boolean showTrainIcon = false;
+	private long routeMapPlatformId = 0L;
 
 	public BlockEntityTimetableCabinet(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_TIMETABLE_CABINET.get(), pos, state);
@@ -49,14 +53,15 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		stationName = compoundTag.contains(KEY_STATION_NAME) ? compoundTag.getString(KEY_STATION_NAME) : "Bydgoszcz Wsch\u00f3d";
 		logoText = compoundTag.contains(KEY_LOGO_TEXT) ? compoundTag.getString(KEY_LOGO_TEXT) : "";
 		friezeMode = compoundTag.contains(KEY_FRIEZE_MODE) ? Math.max(0, Math.min(1, compoundTag.getInt(KEY_FRIEZE_MODE))) : FRIEZE_STATION;
-		posterFront = compoundTag.contains(KEY_POSTER_FRONT) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_POSTER_FRONT))) : POSTER_DEPARTURES;
-		posterBack = compoundTag.contains(KEY_POSTER_BACK) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_POSTER_BACK))) : POSTER_ARRIVALS;
+		posterFront = compoundTag.contains(KEY_POSTER_FRONT) ? Math.max(0, Math.min(4, compoundTag.getInt(KEY_POSTER_FRONT))) : POSTER_DEPARTURES;
+		posterBack = compoundTag.contains(KEY_POSTER_BACK) ? Math.max(0, Math.min(4, compoundTag.getInt(KEY_POSTER_BACK))) : POSTER_ARRIVALS;
 		twoSided = !compoundTag.contains(KEY_TWO_SIDED) || compoundTag.getBoolean(KEY_TWO_SIDED);
 		panelCount = compoundTag.contains(KEY_PANEL_COUNT) ? Math.max(1, Math.min(3, compoundTag.getInt(KEY_PANEL_COUNT))) : 1;
 		platformFilter = compoundTag.contains(KEY_PLATFORM_FILTER) ? compoundTag.getString(KEY_PLATFORM_FILTER) : "";
 		routeFilter = compoundTag.contains(KEY_ROUTE_FILTER) ? compoundTag.getString(KEY_ROUTE_FILTER) : "";
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
 		showTrainIcon = compoundTag.contains(KEY_SHOW_TRAIN_ICON) && compoundTag.getBoolean(KEY_SHOW_TRAIN_ICON);
+		routeMapPlatformId = compoundTag.contains(KEY_ROUTE_MAP_PLATFORM_ID) ? compoundTag.getLong(KEY_ROUTE_MAP_PLATFORM_ID) : 0L;
 	}
 
 	@Override
@@ -73,6 +78,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		compoundTag.putString(KEY_ROUTE_FILTER, routeFilter);
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
 		compoundTag.putBoolean(KEY_SHOW_TRAIN_ICON, showTrainIcon);
+		compoundTag.putLong(KEY_ROUTE_MAP_PLATFORM_ID, routeMapPlatformId);
 	}
 
 	public String getStationName() {
@@ -107,7 +113,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	}
 
 	public void setPosterFront(int posterFront) {
-		this.posterFront = Math.max(0, Math.min(2, posterFront));
+		this.posterFront = Math.max(0, Math.min(4, posterFront));
 		markDirty2();
 	}
 
@@ -116,7 +122,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	}
 
 	public void setPosterBack(int posterBack) {
-		this.posterBack = Math.max(0, Math.min(2, posterBack));
+		this.posterBack = Math.max(0, Math.min(4, posterBack));
 		markDirty2();
 	}
 
@@ -171,6 +177,15 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 
 	public void setShowTrainIcon(boolean showTrainIcon) {
 		this.showTrainIcon = showTrainIcon;
+		markDirty2();
+	}
+
+	public long getRouteMapPlatformId() {
+		return routeMapPlatformId;
+	}
+
+	public void setRouteMapPlatformId(long routeMapPlatformId) {
+		this.routeMapPlatformId = routeMapPlatformId;
 		markDirty2();
 	}
 }

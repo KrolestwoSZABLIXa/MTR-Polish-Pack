@@ -55,6 +55,20 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 	}
 
 	@Override
+	public void onPlaced2(World world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack itemStack) {
+		if (!world.isClient()) {
+			final BlockEntity entity = world.getBlockEntity(pos);
+			if (entity != null && entity.data instanceof BlockEntityStationSign) {
+				if (((BlockEntityStationSign) entity.data).getMountType() == BlockEntityStationSign.MOUNT_FREESTANDING) {
+					final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+					BlockSignHitboxPart.syncUpperHitboxes(world, pos, facing, true);
+				}
+			}
+		}
+		super.onPlaced2(world, pos, state, placer, itemStack);
+	}
+
+	@Override
 	public void onBreak2(World world, BlockPos pos, BlockState state, PlayerEntity player) {
 		if (!world.isClient()) {
 			final Direction facing = IBlock.getStatePropertySafe(state, FACING);

@@ -17,8 +17,10 @@ import org.mtr.mapping.mapper.DirectionHelper;
 import org.mtr.mapping.mapper.GraphicsHolder;
 import org.mtr.mod.InitClient;
 import org.mtr.mod.block.IBlock;
+import org.mtr.mod.client.DynamicTextureCache;
 import org.mtr.mod.client.MinecraftClientData;
 import org.mtr.mod.data.ArrivalsCacheClient;
+import org.mtr.mod.data.IGui;
 import org.mtr.mod.render.MoreRenderLayers;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityTimetableCabinet;
 
@@ -141,28 +143,95 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 		}
 
 		// 3. Render Glazed Poster(s) per panel (only interior sheets are backlit when enabled!)
+		final long resolvedMapPlatformId = resolveRouteMapPlatformId(blockPos, entity.getRouteMapPlatformId());
 		for (int p = 0; p < panelCount; p++) {
 			final float pLeft = -halfSpan + p * panelW + (p == 0 ? rail : 0.035f);
 			final float pRight = -halfSpan + (p + 1) * panelW - (p == panelCount - 1 ? rail : 0.035f);
 
-			final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getCabinetPosterTexture(posterFront, stationName, mtrRoutes, p);
-			if (frontTex != null) {
-				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(frontTex.identifier) : MoreRenderLayers.getExterior(frontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, 0xFFFFFFFF, posterLight);
+			final boolean frontIsMap = (posterFront == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
+					|| (posterFront == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP && p == panelCount - 1);
+			if (frontIsMap && resolvedMapPlatformId != 0L) {
+				renderRouteMapInPanel(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, true, resolvedMapPlatformId, backlit, posterLight);
+			} else {
+				final int effFront = (posterFront == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP || posterFront == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
+						? BlockEntityTimetableCabinet.POSTER_DEPARTURES : posterFront;
+				final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getCabinetPosterTexture(effFront, stationName, mtrRoutes, p);
+				if (frontTex != null) {
+					graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(frontTex.identifier) : MoreRenderLayers.getExterior(frontTex.identifier));
+					PKPRenderHelper.drawQuadFront(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, 0xFFFFFFFF, posterLight);
+				}
 			}
 
 			if (twoSided) {
 				// Mirror page index on the back face so left-to-right reading is 1, 2, 3 (not 3, 2, 1)!
 				final int backPage = (panelCount - 1) - p;
-				final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getCabinetPosterTexture(posterBack, stationName, mtrRoutes, backPage);
-				if (backTex != null) {
-					graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(backTex.identifier) : MoreRenderLayers.getExterior(backTex.identifier));
-					PKPRenderHelper.drawQuadBack(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, 0xFFFFFFFF, posterLight);
+				final boolean backIsMap = (posterBack == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
+						|| (posterBack == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP && backPage == panelCount - 1);
+				if (backIsMap && resolvedMapPlatformId != 0L) {
+					renderRouteMapInPanel(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, false, resolvedMapPlatformId, backlit, posterLight);
+				} else {
+					final int effBack = (posterBack == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP || posterBack == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
+							? BlockEntityTimetableCabinet.POSTER_DEPARTURES : posterBack;
+					final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getCabinetPosterTexture(effBack, stationName, mtrRoutes, backPage);
+					if (backTex != null) {
+						graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(backTex.identifier) : MoreRenderLayers.getExterior(backTex.identifier));
+						PKPRenderHelper.drawQuadBack(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, 0xFFFFFFFF, posterLight);
+					}
 				}
 			}
 		}
 
 		graphicsHolder.pop();
+	}
+
+	private static long resolveRouteMapPlatformId(BlockPos blockPos, long configuredPlatformId) {
+		if (configuredPlatformId != 0L && MinecraftClientData.getInstance().platformIdMap.containsKey(configuredPlatformId)) {
+			return configuredPlatformId;
+		}
+		final List<Platform> platforms = RenderPlatformSign.getStationPlatforms(blockPos);
+		if (!platforms.isEmpty()) {
+			return platforms.get(0).getId();
+		}
+		return 0L;
+	}
+
+	/**
+	 * Renders MTR's official route_sign_wall header + vertical line diagram inside a cabinet window.
+	 */
+	private static void renderRouteMapInPanel(GraphicsHolder graphicsHolder, float x1, float yBot, float x2, float yTop, float z, boolean front, long platformId, boolean backlit, int posterLight) {
+		final float w = x2 - x1;
+		final float h = yTop - yBot;
+		final float headerH = h * 0.16f;
+		final float ySplit = yTop - headerH;
+		final float headerAspect = Math.max(1.0f, w / Math.max(0.05f, headerH));
+		final float mapAspect = Math.max(0.3f, w / Math.max(0.05f, ySplit - yBot));
+
+		try {
+			final DynamicTextureCache.DynamicResource headerRes = DynamicTextureCache.instance.getDirectionArrow(
+					platformId, false, false, IGui.HorizontalAlignment.CENTER, true, 0.2f, headerAspect, 0xFF000000, 0xFFFFFFFF, 0
+			);
+			if (headerRes != null && headerRes.identifier != null) {
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(headerRes.identifier) : MoreRenderLayers.getExterior(headerRes.identifier));
+				if (front) {
+					PKPRenderHelper.drawQuadFront(graphicsHolder, x1, ySplit, x2, yTop, z, 0xFFFFFFFF, posterLight);
+				} else {
+					PKPRenderHelper.drawQuadBack(graphicsHolder, x1, ySplit, x2, yTop, z, 0xFFFFFFFF, posterLight);
+				}
+			}
+
+			final DynamicTextureCache.DynamicResource mapRes = DynamicTextureCache.instance.getRouteMap(
+					platformId, true, false, mapAspect, false
+			);
+			if (mapRes != null && mapRes.identifier != null) {
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(mapRes.identifier) : MoreRenderLayers.getExterior(mapRes.identifier));
+				if (front) {
+					PKPRenderHelper.drawQuadFront(graphicsHolder, x1, yBot, x2, ySplit, z, 0xFFFFFFFF, posterLight);
+				} else {
+					PKPRenderHelper.drawQuadBack(graphicsHolder, x1, yBot, x2, ySplit, z, 0xFFFFFFFF, posterLight);
+				}
+			}
+		} catch (Throwable ignored) {
+		}
 	}
 
 	private static List<String> collectStationRoutes(BlockPos blockPos, String platformFilter, String routeFilter) {

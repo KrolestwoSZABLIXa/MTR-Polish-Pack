@@ -25,6 +25,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 	private final boolean showPole;
 	private final boolean autoMtr;
 	private final boolean backlit;
+	private final long selectedPlatformId;
 
 	public PacketUpdatePlatformSign(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -39,9 +40,10 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 		this.showPole = receiver.readBoolean();
 		this.autoMtr = receiver.readBoolean();
 		this.backlit = receiver.readBoolean();
+		this.selectedPlatformId = receiver.readLong();
 	}
 
-	public PacketUpdatePlatformSign(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr, boolean backlit) {
+	public PacketUpdatePlatformSign(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr, boolean backlit, long selectedPlatformId) {
 		this.blockPos = blockPos;
 		this.signMode = signMode;
 		this.wingsMode = wingsMode;
@@ -54,6 +56,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 		this.showPole = showPole;
 		this.autoMtr = autoMtr;
 		this.backlit = backlit;
+		this.selectedPlatformId = selectedPlatformId;
 	}
 
 	@Override
@@ -70,6 +73,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 		sender.writeBoolean(showPole);
 		sender.writeBoolean(autoMtr);
 		sender.writeBoolean(backlit);
+		sender.writeLong(selectedPlatformId);
 	}
 
 	@Override
@@ -92,6 +96,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 			signEntity.setShowPole(showPole);
 			signEntity.setAutoMtr(autoMtr);
 			signEntity.setBacklit(backlit);
+			signEntity.setSelectedPlatformId(selectedPlatformId);
 			final org.mtr.mapping.holder.BlockState state = world.getBlockState(blockPos);
 			final org.mtr.mapping.holder.Direction facing = org.mtr.mod.block.IBlock.getStatePropertySafe(state, org.mtr.mapping.mapper.DirectionHelper.FACING);
 			final boolean isStandingWide = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT && wingsMode == BlockEntityPlatformSign.WINGS_BOTH);

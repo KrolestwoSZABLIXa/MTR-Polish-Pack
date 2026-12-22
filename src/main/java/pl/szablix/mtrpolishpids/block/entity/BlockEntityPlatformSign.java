@@ -19,6 +19,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	public static final int WINGS_BOTH = 0;
 	public static final int WINGS_LEFT = 1;
 	public static final int WINGS_RIGHT = 2;
+	public static final int WINGS_WALL = 3;
 
 	private static final String KEY_MODE = "sign_mode";
 	private static final String KEY_WINGS = "wings_mode";
@@ -31,6 +32,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	private static final String KEY_SHOW_POLE = "show_pole";
 	private static final String KEY_AUTO_MTR = "auto_mtr";
 	private static final String KEY_BACKLIT = "backlit";
+	private static final String KEY_SELECTED_PLATFORM_ID = "selected_platform_id";
 
 	private int signMode = MODE_PLATFORM_TRACK;
 	private int wingsMode = WINGS_BOTH;
@@ -43,6 +45,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	private boolean showPole = true;
 	private boolean autoMtr = false;
 	private boolean backlit = false;
+	private long selectedPlatformId = 0L;
 
 	public BlockEntityPlatformSign(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_PLATFORM_SIGN.get(), pos, state);
@@ -52,7 +55,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	public void readCompoundTag(CompoundTag compoundTag) {
 		super.readCompoundTag(compoundTag);
 		signMode = compoundTag.contains(KEY_MODE) ? Math.max(0, Math.min(6, compoundTag.getInt(KEY_MODE))) : MODE_PLATFORM_TRACK;
-		wingsMode = compoundTag.contains(KEY_WINGS) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_WINGS))) : WINGS_BOTH;
+		wingsMode = compoundTag.contains(KEY_WINGS) ? Math.max(0, Math.min(3, compoundTag.getInt(KEY_WINGS))) : WINGS_BOTH;
 		leftTop = compoundTag.contains(KEY_LEFT_TOP) ? compoundTag.getString(KEY_LEFT_TOP) : "2";
 		leftMid = compoundTag.contains(KEY_LEFT_MID) ? compoundTag.getString(KEY_LEFT_MID) : "1";
 		leftBottom = compoundTag.contains(KEY_LEFT_BOTTOM) ? compoundTag.getString(KEY_LEFT_BOTTOM) : "A";
@@ -62,6 +65,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		showPole = !compoundTag.contains(KEY_SHOW_POLE) || compoundTag.getBoolean(KEY_SHOW_POLE);
 		autoMtr = compoundTag.contains(KEY_AUTO_MTR) && compoundTag.getBoolean(KEY_AUTO_MTR);
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
+		selectedPlatformId = compoundTag.contains(KEY_SELECTED_PLATFORM_ID) ? compoundTag.getLong(KEY_SELECTED_PLATFORM_ID) : 0L;
 	}
 
 	@Override
@@ -78,6 +82,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		compoundTag.putBoolean(KEY_SHOW_POLE, showPole);
 		compoundTag.putBoolean(KEY_AUTO_MTR, autoMtr);
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
+		compoundTag.putLong(KEY_SELECTED_PLATFORM_ID, selectedPlatformId);
 	}
 
 	public int getSignMode() {
@@ -94,7 +99,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	}
 
 	public void setWingsMode(int wingsMode) {
-		this.wingsMode = Math.max(0, Math.min(2, wingsMode));
+		this.wingsMode = Math.max(0, Math.min(3, wingsMode));
 		markDirty2();
 	}
 
@@ -176,6 +181,15 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 
 	public void setBacklit(boolean backlit) {
 		this.backlit = backlit;
+		markDirty2();
+	}
+
+	public long getSelectedPlatformId() {
+		return selectedPlatformId;
+	}
+
+	public void setSelectedPlatformId(long selectedPlatformId) {
+		this.selectedPlatformId = selectedPlatformId;
 		markDirty2();
 	}
 }

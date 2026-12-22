@@ -149,9 +149,20 @@ public final class PKPIpi2TextureManager {
 	public static DynamicIpi2Texture getStationSignTexture(String rawName, int widthBlocks, boolean autoWidth, float worldW, float worldH, boolean showTrainIcon) {
 		final String name = (rawName == null || rawName.trim().isEmpty()) ? "Warszawa Centralna" : rawName.trim();
 		final int clampedBlocks = Math.max(2, Math.min(3, widthBlocks));
-		final int h = 320;
-		final int w = Math.max(760, Math.min(2048, Math.round(h * (worldW / Math.max(0.2f, worldH)))));
-		final String key = "station_v6_" + clampedBlocks + "_" + autoWidth + "_" + showTrainIcon + "_" + w + "_" + name;
+		// Always preserve EXACT worldW / worldH aspect ratio so long station names NEVER squash or stretch!
+		final float aspect = Math.max(1.2f, worldW / Math.max(0.2f, worldH));
+		final int maxTexW = 3072;
+		int h = 320;
+		int w = Math.round(h * aspect);
+		if (w > maxTexW) {
+			w = maxTexW;
+			h = Math.max(128, Math.round(w / aspect));
+		} else if (w < 640) {
+			w = 640;
+			h = Math.max(128, Math.round(w / aspect));
+		}
+		final float scale = h / 320.0f;
+		final String key = "station_v7_" + clampedBlocks + "_" + autoWidth + "_" + showTrainIcon + "_" + w + "x" + h + "_" + name;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -168,20 +179,21 @@ public final class PKPIpi2TextureManager {
 		g.fillRect(0, 0, w, h);
 
 		g.setColor(RAL_9010_WHITE);
-		final int sideMargin = 100;
-		final int iconSize = showTrainIcon ? 176 : 0;
-		final int iconGap = showTrainIcon ? 48 : 0;
+		final int sideMargin = Math.round(100 * scale);
+		final int iconSize = showTrainIcon ? Math.round(176 * scale) : 0;
+		final int iconGap = showTrainIcon ? Math.round(48 * scale) : 0;
 		final int textAreaLeft = sideMargin + iconSize + iconGap;
-		final int maxTextW = Math.max(240, w - textAreaLeft - sideMargin);
+		final int maxTextW = Math.max(200, w - textAreaLeft - sideMargin);
 		final Font baseFont = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, name);
 
-		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 194f);
+		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 194f * scale);
 		if (lines.length == 1) {
-			float fontSize = 194f;
+			float fontSize = 194f * scale;
+			final float minFont = 52f * scale;
 			Font font = deriveTracked(baseFont, fontSize, 0.045f);
 			FontMetrics fm = g.getFontMetrics(font);
-			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 60f) {
-				fontSize -= 4f;
+			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > minFont) {
+				fontSize -= 4f * scale;
 				font = deriveTracked(baseFont, fontSize, 0.035f);
 				fm = g.getFontMetrics(font);
 			}
@@ -192,24 +204,25 @@ public final class PKPIpi2TextureManager {
 				drawTrainPictogram(g, Math.round(groupStartX), (h - iconSize) / 2, iconSize);
 			}
 			final float tx = groupStartX + (showTrainIcon ? (iconSize + iconGap) : 0);
-			final float ty = (h - (fm.getAscent() + fm.getDescent())) / 2.0f + fm.getAscent() - 2f;
+			final float ty = (h - (fm.getAscent() + fm.getDescent())) / 2.0f + fm.getAscent() - 2f * scale;
 			g.setColor(RAL_9010_WHITE);
 			drawSemiboldString(g, font, lines[0], tx, ty, 0.038f);
 		} else {
 			if (showTrainIcon) {
 				drawTrainPictogram(g, sideMargin, (h - iconSize) / 2, iconSize);
 			}
-			float fontSize = 128f;
+			float fontSize = 128f * scale;
+			final float minFont = 48f * scale;
 			Font font = deriveTracked(baseFont, fontSize, 0.04f);
 			FontMetrics fm = g.getFontMetrics(font);
-			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 52f) {
-				fontSize -= 4f;
+			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > minFont) {
+				fontSize -= 4f * scale;
 				font = deriveTracked(baseFont, fontSize, 0.03f);
 				fm = g.getFontMetrics(font);
 			}
-			final int lineGap = 12;
+			final int lineGap = Math.round(12 * scale);
 			final int blockH = fm.getAscent() * 2 + fm.getDescent() + lineGap;
-			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 2f;
+			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 2f * scale;
 			final float y2 = y1 + fm.getAscent() + lineGap;
 			g.setColor(RAL_9010_WHITE);
 			drawSemiboldString(g, font, lines[0], textAreaLeft + (maxTextW - fm.stringWidth(lines[0])) / 2.0f, y1, 0.038f);

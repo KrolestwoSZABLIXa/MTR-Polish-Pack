@@ -1,5 +1,7 @@
 package pl.szablix.mtrpolishpids.block;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.BlockExtension;
 import org.mtr.mapping.mapper.BlockHelper;
@@ -10,6 +12,7 @@ import pl.szablix.mtrpolishpids.MTRPolishPIDS;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityDirectionTK;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPlatformSign;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityStationSign;
+import pl.szablix.mtrpolishpids.client.PKPClientPacketHelper;
 
 import java.util.List;
 
@@ -29,7 +32,7 @@ public class BlockSignHitboxPart extends BlockExtension implements DirectionHelp
 	/**
 	 * Finds the root freestanding sign BlockPos at y-2 (directly below or 1 block horizontally adjacent).
 	 */
-	public static BlockPos findRootSign(World world, BlockPos partPos) {
+	public static BlockPos findRootSign(BlockView world, BlockPos partPos) {
 		final BlockPos below2 = partPos.down(2);
 		if (isFreestandingSignRoot(world, below2)) {
 			return below2;
@@ -43,7 +46,7 @@ public class BlockSignHitboxPart extends BlockExtension implements DirectionHelp
 		return null;
 	}
 
-	private static boolean isFreestandingSignRoot(World world, BlockPos pos) {
+	private static boolean isFreestandingSignRoot(BlockView world, BlockPos pos) {
 		final BlockEntity be = world.getBlockEntity(pos);
 		if (be == null) {
 			return false;
@@ -91,7 +94,7 @@ public class BlockSignHitboxPart extends BlockExtension implements DirectionHelp
 
 	@Override
 	public ActionResult onUse2(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-		final BlockPos rootPos = findRootSign(world, pos);
+		final BlockPos rootPos = findRootSign(new BlockView(world.data), pos);
 		if (rootPos != null) {
 			final BlockState rootState = world.getBlockState(rootPos);
 			final Block rootBlock = rootState.getBlock();
@@ -105,7 +108,7 @@ public class BlockSignHitboxPart extends BlockExtension implements DirectionHelp
 	@Override
 	public void onBreak2(World world, BlockPos pos, BlockState state, PlayerEntity player) {
 		if (!world.isClient()) {
-			final BlockPos rootPos = findRootSign(world, pos);
+			final BlockPos rootPos = findRootSign(new BlockView(world.data), pos);
 			if (rootPos != null) {
 				final BlockState rootState = world.getBlockState(rootPos);
 				final Direction facing = IBlock.getStatePropertySafe(rootState, FACING);
@@ -114,6 +117,20 @@ public class BlockSignHitboxPart extends BlockExtension implements DirectionHelp
 			}
 		}
 		super.onBreak2(world, pos, state, player);
+	}
+
+	@Override
+	public ItemStack getPickStack2(BlockView world, BlockPos pos, BlockState state) {
+		final BlockPos rootPos = findRootSign(world, pos);
+		if (rootPos != null) {
+			final BlockState rootState = world.getBlockState(rootPos);
+			final ItemStack stack = new ItemStack(new net.minecraft.item.ItemStack(rootState.getBlock().data.asItem()));
+			if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
+				PKPClientPacketHelper.attachBlockEntityNbtIfCtrl(world, rootPos, stack);
+			}
+			return stack;
+		}
+		return super.getPickStack2(world, pos, state);
 	}
 
 	@Override
