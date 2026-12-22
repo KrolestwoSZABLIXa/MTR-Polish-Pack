@@ -118,16 +118,26 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		final IBlock.EnumThird third = IBlock.getStatePropertySafe(state, THIRD);
+		int panels = 1;
+		final BlockEntity entity = world.getBlockEntity(getRootPos(state, pos));
+		if (entity != null && entity.data instanceof BlockEntityTimetableCabinet) {
+			panels = ((BlockEntityTimetableCabinet) entity.data).getPanelCount();
+		}
+		final double halfSpanPx = (0.92 * panels / 2.0) * 16.0;
+		final double postWPx = 0.07 * 16.0;
+		final double outerLeft = 8.0 - halfSpanPx - postWPx;
+		final double outerRight = 8.0 + halfSpanPx + postWPx;
+
 		switch (third) {
 			case UPPER:
-				return IBlock.getVoxelShapeByDirection(0, 0, 6.2, 16, 9, 9.8, facing);
+				return IBlock.getVoxelShapeByDirection(outerLeft, 0, 6.8, outerRight, 8.8, 9.2, facing);
 			case MIDDLE:
-				return IBlock.getVoxelShapeByDirection(0, 0, 6.2, 16, 16, 9.8, facing);
+				return IBlock.getVoxelShapeByDirection(outerLeft, 0, 6.8, outerRight, 16, 9.2, facing);
 			case LOWER:
 			default:
-				final VoxelShape leftLeg = IBlock.getVoxelShapeByDirection(0, 0, 6.8, 1.5, 16, 9.2, facing);
-				final VoxelShape rightLeg = IBlock.getVoxelShapeByDirection(14.5, 0, 6.8, 16, 16, 9.2, facing);
-				final VoxelShape boxBottom = IBlock.getVoxelShapeByDirection(0, 13.0, 6.2, 16, 16, 9.8, facing);
+				final VoxelShape leftLeg = IBlock.getVoxelShapeByDirection(outerLeft, 0, 7.0, outerLeft + postWPx, 16, 9.0, facing);
+				final VoxelShape rightLeg = IBlock.getVoxelShapeByDirection(outerRight - postWPx, 0, 7.0, outerRight, 16, 9.0, facing);
+				final VoxelShape boxBottom = IBlock.getVoxelShapeByDirection(outerLeft, 13.1, 6.8, outerRight, 16, 9.2, facing);
 				return VoxelShapes.union(VoxelShapes.union(leftLeg, rightLeg), boxBottom);
 		}
 	}

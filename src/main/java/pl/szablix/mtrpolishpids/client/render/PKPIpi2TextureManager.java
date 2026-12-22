@@ -41,6 +41,7 @@ public final class PKPIpi2TextureManager {
 	private static Font FONT_MYRIAD_ITALIC;
 	private static Font FONT_ROBOTO_MEDIUM;
 	private static Font FONT_ROBOTO_REGULAR;
+	private static Font FONT_ROBOTO_ITALIC;
 
 	static {
 		try {
@@ -48,12 +49,14 @@ public final class PKPIpi2TextureManager {
 			FONT_MYRIAD_ITALIC = loadFont("/assets/mtr_polish_pack/font/myriad_pro_italic.ttf");
 			FONT_ROBOTO_MEDIUM = loadFont("/assets/mtr_polish_pack/font/roboto_medium.ttf");
 			FONT_ROBOTO_REGULAR = loadFont("/assets/mtr_polish_pack/font/roboto_regular.ttf");
+			FONT_ROBOTO_ITALIC = loadFont("/assets/mtr_polish_pack/font/roboto_italic.ttf");
 		} catch (Exception e) {
 			MTRPolishPIDS.LOGGER.error("Failed to load TrueType fonts for PKP Ipi-2 renderer", e);
 			FONT_MYRIAD_REGULAR = new Font(Font.SANS_SERIF, Font.BOLD, 64);
 			FONT_MYRIAD_ITALIC = new Font(Font.SANS_SERIF, Font.ITALIC, 48);
 			FONT_ROBOTO_MEDIUM = new Font(Font.SANS_SERIF, Font.BOLD, 32);
 			FONT_ROBOTO_REGULAR = new Font(Font.SANS_SERIF, Font.PLAIN, 28);
+			FONT_ROBOTO_ITALIC = new Font(Font.SANS_SERIF, Font.ITALIC, 28);
 		}
 	}
 
@@ -89,6 +92,17 @@ public final class PKPIpi2TextureManager {
 		}
 	}
 
+	/**
+	 * Picks preferred font if it contains all glyphs in text; otherwise switches to full-Unicode Roboto
+	 * so Polish Extended-A diacritics (ą ć ę ł ń ś ź ż) NEVER render as crossed-out boxes.
+	 */
+	private static Font resolveBaseFont(Font preferred, Font fallback, String text) {
+		if (text == null || text.isEmpty()) {
+			return preferred;
+		}
+		return preferred.canDisplayUpTo(text) == -1 ? preferred : fallback;
+	}
+
 	private static Font deriveTracked(Font base, float size, float tracking) {
 		final Map<TextAttribute, Object> attrs = new HashMap<>();
 		attrs.put(TextAttribute.SIZE, size);
@@ -97,20 +111,35 @@ public final class PKPIpi2TextureManager {
 	}
 
 	/**
-	 * Renders authentic Myriad Pro Semibold / Bold weight using vector outline fill + stroke,
-	 * because Java2D AWT does not synthesize bold from a single-weight Regular TTF.
+	 * Renders authentic Semibold weight using vector outline fill + stroke,
+	 * automatically falling back to full-Polish Roboto Medium if any glyph is missing in Myriad Pro.
 	 */
 	private static void drawSemiboldString(Graphics2D g, Font font, String text, float x, float y, float strokeRatio) {
 		if (text == null || text.isEmpty()) {
 			return;
 		}
-		final GlyphVector gv = font.createGlyphVector(g.getFontRenderContext(), text);
+		Font useFont = font;
+		float useStroke = strokeRatio;
+		if (font.canDisplayUpTo(text) != -1) {
+			useFont = FONT_ROBOTO_MEDIUM.deriveFont(font.getAttributes());
+			useStroke = strokeRatio * 0.45f; // Roboto Medium is already medium weight
+		}
+		final GlyphVector gv = useFont.createGlyphVector(g.getFontRenderContext(), text);
 		final Shape outline = gv.getOutline(x, y);
 		final Stroke prevStroke = g.getStroke();
-		g.setStroke(new BasicStroke(Math.max(1.0f, font.getSize2D() * strokeRatio), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.setStroke(new BasicStroke(Math.max(0.8f, useFont.getSize2D() * useStroke), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.draw(outline);
 		g.fill(outline);
 		g.setStroke(prevStroke);
+	}
+
+	private static void drawItalicString(Graphics2D g, float size, String text, float x, float y) {
+		if (text == null || text.isEmpty()) {
+			return;
+		}
+		final Font base = resolveBaseFont(FONT_MYRIAD_ITALIC, FONT_ROBOTO_ITALIC, text);
+		g.setFont(base.deriveFont(Font.PLAIN, size));
+		g.drawString(text, x, y);
 	}
 
 	// =========================================================================
@@ -120,9 +149,9 @@ public final class PKPIpi2TextureManager {
 	public static DynamicIpi2Texture getStationSignTexture(String rawName, int widthBlocks, boolean autoWidth, float worldW, float worldH) {
 		final String name = (rawName == null || rawName.trim().isEmpty()) ? "Warszawa Centralna" : rawName.trim();
 		final int clampedBlocks = Math.max(2, Math.min(3, widthBlocks));
-		final int h = 340;
-		final int w = Math.max(640, Math.min(1800, Math.round(h * (worldW / Math.max(0.2f, worldH)))));
-		final String key = "station_v3_" + clampedBlocks + "_" + autoWidth + "_" + w + "_" + name;
+		final int h = 320;
+		final int w = Math.max(720, Math.min(2048, Math.round(h * (worldW / Math.max(0.2f, worldH)))));
+		final String key = "station_v4_" + clampedBlocks + "_" + autoWidth + "_" + w + "_" + name;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -139,35 +168,36 @@ public final class PKPIpi2TextureManager {
 		g.fillRect(0, 0, w, h);
 
 		g.setColor(RAL_9010_WHITE);
-		final int sideMargin = 68;
+		final int sideMargin = 54;
 		final int maxTextW = w - sideMargin * 2;
+		final Font baseFont = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, name);
 
-		// Ipi-2 § 16: Bold Myriad Pro Semibold filling ~55% of navy height; single line in autoWidth mode
-		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 186f);
+		// Fill ~68% of panel height so there is no excessive vertical dead space!
+		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 218f);
 		if (lines.length == 1) {
-			float fontSize = 186f;
-			Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.05f);
+			float fontSize = 218f;
+			Font font = deriveTracked(baseFont, fontSize, 0.045f);
 			FontMetrics fm = g.getFontMetrics(font);
 			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 64f) {
 				fontSize -= 4f;
-				font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.04f);
+				font = deriveTracked(baseFont, fontSize, 0.035f);
 				fm = g.getFontMetrics(font);
 			}
 			final float tx = (w - fm.stringWidth(lines[0])) / 2.0f;
 			final float ty = (h - fm.getHeight()) / 2.0f + fm.getAscent() - 6f;
 			drawSemiboldString(g, font, lines[0], tx, ty, 0.038f);
 		} else {
-			float fontSize = 128f;
-			Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.045f);
+			float fontSize = 142f;
+			Font font = deriveTracked(baseFont, fontSize, 0.04f);
 			FontMetrics fm = g.getFontMetrics(font);
 			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 56f) {
 				fontSize -= 4f;
-				font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.035f);
+				font = deriveTracked(baseFont, fontSize, 0.03f);
 				fm = g.getFontMetrics(font);
 			}
-			final int lineGap = 14;
+			final int lineGap = 10;
 			final int blockH = fm.getAscent() * 2 + lineGap;
-			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 6f;
+			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 4f;
 			final float y2 = y1 + fm.getAscent() + lineGap;
 			drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, y1, 0.038f);
 			drawSemiboldString(g, font, lines[1], (w - fm.stringWidth(lines[1])) / 2.0f, y2, 0.038f);
@@ -361,7 +391,7 @@ public final class PKPIpi2TextureManager {
 		final String stationName = (rawStationName == null || rawStationName.trim().isEmpty()) ? "Bydgoszcz Wsch\u00f3d" : rawStationName.trim();
 		final String logoText = rawLogoText == null ? "" : rawLogoText.trim();
 		final int panels = Math.max(1, Math.min(3, panelCount));
-		final String key = "cab_frieze_v3_" + friezeMode + "_" + panels + "_" + stationName + "_" + logoText;
+		final String key = "cab_frieze_v4_" + friezeMode + "_" + panels + "_" + stationName + "_" + logoText;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -405,27 +435,28 @@ public final class PKPIpi2TextureManager {
 			g.setColor(RAL_9010_WHITE);
 			g.fillRect(0, navyH, w, h - navyH);
 
-			final int maxTextW = w - 56;
-			final float baseSingleSize = panels == 1 ? 94f : 124f;
+			final int maxTextW = w - 48;
+			final float baseSingleSize = panels == 1 ? 112f : 138f;
+			final Font baseFont = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, stationName);
 			final String[] lines = splitStationName(stationName, maxTextW, g, baseSingleSize);
 			g.setColor(RAL_9010_WHITE);
 			if (lines.length == 1) {
 				float fontSize = baseSingleSize;
-				Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.045f);
+				Font font = deriveTracked(baseFont, fontSize, 0.04f);
 				FontMetrics fm = g.getFontMetrics(font);
 				while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 38f) {
 					fontSize -= 3f;
-					font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.035f);
+					font = deriveTracked(baseFont, fontSize, 0.03f);
 					fm = g.getFontMetrics(font);
 				}
 				drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, (navyH + fm.getAscent() - fm.getDescent()) / 2.0f - 2f, 0.038f);
 			} else {
-				float fontSize = 76f;
-				Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.04f);
+				float fontSize = 84f;
+				Font font = deriveTracked(baseFont, fontSize, 0.035f);
 				FontMetrics fm = g.getFontMetrics(font);
 				while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 30f) {
 					fontSize -= 3f;
-					font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.03f);
+					font = deriveTracked(baseFont, fontSize, 0.03f);
 					fm = g.getFontMetrics(font);
 				}
 				final int lineGap = 8;
@@ -745,7 +776,7 @@ public final class PKPIpi2TextureManager {
 	public static DynamicIpi2Texture getDirectionSignTexture(int preset, int arrowDir, String mainText, String subText) {
 		final String safeMain = (mainText == null || mainText.trim().isEmpty()) ? "1" : mainText.trim();
 		final String safeSub = subText == null ? "" : subText.trim();
-		final String key = "dir_v1_" + preset + "_" + arrowDir + "_" + safeMain + "_" + safeSub;
+		final String key = "dir_v2_" + preset + "_" + arrowDir + "_" + safeMain + "_" + safeSub;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -808,16 +839,18 @@ public final class PKPIpi2TextureManager {
 		final int contentRight = (hasArrow && arrowOnRight) ? (w - padX - arrowBox - 44) : (w - padX);
 		final int maxW = Math.max(200, contentRight - contentLeft);
 
-		float plSize = (preset == 0 || preset == 1 || preset == 2) ? 112f : 86f;
-		Font plFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, plSize);
+		final Font plBase = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, plText);
+		float plSize = (preset == 0 || preset == 1 || preset == 2) ? 116f : 90f;
+		Font plFont = plBase.deriveFont(Font.PLAIN, plSize);
 		FontMetrics plFm = g.getFontMetrics(plFont);
 		while (plFm.stringWidth(plText) > maxW && plSize > 42f) {
 			plSize -= 4f;
-			plFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, plSize);
+			plFont = plBase.deriveFont(Font.PLAIN, plSize);
 			plFm = g.getFontMetrics(plFont);
 		}
 
-		final Font enFont = FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, Math.max(30f, plSize * 0.48f));
+		final Font enBase = resolveBaseFont(FONT_MYRIAD_ITALIC, FONT_ROBOTO_ITALIC, enText);
+		final Font enFont = enBase.deriveFont(Font.PLAIN, Math.max(30f, plSize * 0.48f));
 		final FontMetrics enFm = g.getFontMetrics(enFont);
 
 		final int plW = plFm.stringWidth(plText);

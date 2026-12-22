@@ -98,11 +98,11 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 	 */
 	public float computeHalfWidth() {
 		if (!autoWidth) {
-			return (widthBlocks == 3) ? 1.80f : 1.35f;
+			return (widthBlocks == 3) ? 1.95f : 1.45f;
 		}
-		final int len = Math.max(4, stationName.length());
-		// ~0.135m per character + 0.55m side margins, clamped to [1.10m, 2.50m] half-width
-		final float half = (len * 0.135f + 0.70f) / 2.0f;
-		return Math.max(1.10f, Math.min(2.50f, half));
+		final int len = Math.max(5, stationName.length());
+		// Authentic wide Tn30/Tn70 proportions: ~0.19m per char + 0.65m side margins
+		final float half = (len * 0.19f + 0.65f) / 2.0f;
+		return Math.max(1.20f, Math.min(2.75f, half));
 	}
 }
