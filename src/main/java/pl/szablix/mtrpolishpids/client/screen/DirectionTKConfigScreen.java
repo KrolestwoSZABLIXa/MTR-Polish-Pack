@@ -46,17 +46,18 @@ public class DirectionTKConfigScreen extends ScreenExtension {
 		this.mountType = Math.max(0, Math.min(2, mountType));
 		this.backlit = backlit;
 
-		fieldLeft = new TextFieldWidgetExtension(0, 0, 0, 20, 64, TextCase.DEFAULT, null, null);
-		fieldRight = new TextFieldWidgetExtension(0, 0, 0, 20, 64, TextCase.DEFAULT, null, null);
+		fieldLeft = new TextFieldWidgetExtension(0, 0, 0, 20, 120, TextCase.DEFAULT, null, null);
+		fieldRight = new TextFieldWidgetExtension(0, 0, 0, 20, 120, TextCase.DEFAULT, null, null);
 
 		buttonFetchMtr = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.tk_fetch_mtr"), button -> {
 			final BlockState state = MinecraftClient.getInstance().getWorldMapped().getBlockState(blockPos);
 			final Direction facing = IBlock.getStatePropertySafe(state, DirectionHelper.FACING);
-			final String[] dirs = RenderDirectionTK.detectMtrDirections(blockPos, facing);
-			if (!dirs[0].isEmpty() || !dirs[1].isEmpty()) {
-				fieldLeft.setText2(dirs[0]);
-				fieldRight.setText2(dirs[1]);
-			}
+			RenderDirectionTK.requestMtrDirectionsAsync(blockPos, facing, dirs -> {
+				if (!dirs[0].isEmpty() || !dirs[1].isEmpty()) {
+					fieldLeft.setText2(dirs[0]);
+					fieldRight.setText2(dirs[1]);
+				}
+			});
 		});
 		buttonMount = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getMountKey()), button -> {
 			this.mountType = (this.mountType + 1) % 3;
@@ -97,6 +98,7 @@ public class DirectionTKConfigScreen extends ScreenExtension {
 	@Override
 	protected void init2() {
 		super.init2();
+		RenderDirectionTK.prefetchMtrMapData();
 
 		addChild(new ClickableWidget(buttonFetchMtr));
 		addChild(new ClickableWidget(fieldLeft));
