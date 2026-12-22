@@ -1,5 +1,7 @@
 package pl.szablix.mtrpolishpids.block;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.BlockEntityExtension;
 import org.mtr.mapping.mapper.BlockExtension;
@@ -10,6 +12,7 @@ import org.mtr.mapping.tool.HolderBase;
 import org.mtr.mod.block.IBlock;
 import pl.szablix.mtrpolishpids.MTRPolishPIDS;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityTimetableCabinet;
+import pl.szablix.mtrpolishpids.client.PKPClientPacketHelper;
 import pl.szablix.mtrpolishpids.packet.PacketOpenTimetableCabinetConfigScreen;
 
 import java.util.List;
@@ -57,7 +60,8 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 							cab.getPlatformFilter(),
 							cab.getRouteFilter(),
 							cab.isBacklit(),
-							cab.isShowTrainIcon()
+							cab.isShowTrainIcon(),
+							cab.getRouteMapPlatformId()
 					));
 				}
 			}
@@ -108,6 +112,16 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 			}
 		}
 		super.onBreak2(world, pos, state, player);
+	}
+
+	@Override
+	public ItemStack getPickStack2(BlockView world, BlockPos pos, BlockState state) {
+		final ItemStack stack = super.getPickStack2(world, pos, state);
+		final IBlock.EnumThird third = IBlock.getStatePropertySafe(state, THIRD);
+		if (third != IBlock.EnumThird.LOWER && FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
+			PKPClientPacketHelper.attachBlockEntityNbtIfCtrl(world, getRootPos(state, pos), stack);
+		}
+		return stack;
 	}
 
 	@Override

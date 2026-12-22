@@ -41,7 +41,8 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 							signEntity.getRightBottom(),
 							signEntity.isShowPole(),
 							signEntity.isAutoMtr(),
-							signEntity.isBacklit()
+							signEntity.isBacklit(),
+							signEntity.getSelectedPlatformId()
 					));
 				}
 			}
@@ -57,6 +58,21 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 	@Override
 	public void addBlockProperties(List<HolderBase<?>> properties) {
 		properties.add(FACING);
+	}
+
+	@Override
+	public void onPlaced2(World world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack itemStack) {
+		if (!world.isClient()) {
+			final BlockEntity entity = world.getBlockEntity(pos);
+			if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
+				final BlockEntityPlatformSign ps = (BlockEntityPlatformSign) entity.data;
+				if (ps.getSignMode() == BlockEntityPlatformSign.MODE_WIDE_PNT && ps.getWingsMode() == BlockEntityPlatformSign.WINGS_BOTH) {
+					final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+					BlockSignHitboxPart.syncUpperHitboxes(world, pos, facing, true);
+				}
+			}
+		}
+		super.onPlaced2(world, pos, state, placer, itemStack);
 	}
 
 	@Override
@@ -90,6 +106,8 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 				return IBlock.getVoxelShapeByDirection(4, 0, 7, 12, 4, 9, facing);
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
 				return IBlock.getVoxelShapeByDirection(0, 1.5, 7.2, 16, 16, 8.8, facing);
+			} else if (wings == BlockEntityPlatformSign.WINGS_WALL) {
+				return IBlock.getVoxelShapeByDirection(0, 3.0, 13.5, 16, 13.0, 16.0, facing);
 			} else {
 				final VoxelShape board = IBlock.getVoxelShapeByDirection(0, 6.0, 7.2, 16, 16.0, 8.8, facing);
 				return showPole ? VoxelShapes.union(board, IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 6.0, 9.25, facing)) : board;
@@ -109,18 +127,25 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 			y2 = 11.2;
 		}
 
+		if (wings == BlockEntityPlatformSign.WINGS_WALL) {
+			return IBlock.getVoxelShapeByDirection(0, y1, 13.5, 16, y2, 16.0, facing);
+		}
+
+		final boolean effectivePole = (wings == BlockEntityPlatformSign.WINGS_BOTH) || showPole;
+		if (!effectivePole) {
+			// Side-mounted flush to neighboring block edge without any center pole hitbox
+			return IBlock.getVoxelShapeByDirection(0.0, y1, 7.2, 16.0, y2, 8.8, facing);
+		}
+
 		final double x1 = (wings == BlockEntityPlatformSign.WINGS_RIGHT) ? 6.75 : 0.0;
 		final double x2 = (wings == BlockEntityPlatformSign.WINGS_LEFT) ? 9.25 : 16.0;
 		VoxelShape shape = IBlock.getVoxelShapeByDirection(x1, y1, 7.2, x2, y2, 8.8, facing);
-		if (showPole) {
-			shape = VoxelShapes.union(shape, IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing));
-		}
+		shape = VoxelShapes.union(shape, IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing));
 		return shape;
 	}
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		final BlockEntity entity = world.getBlockEntity(pos);
 		if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
 			final BlockEntityPlatformSign sign = (BlockEntityPlatformSign) entity.data;
@@ -128,7 +153,7 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 				return VoxelShapes.empty();
 			}
 		}
-		return IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing);
+		return getOutlineShape2(state, world, pos, context);
 	}
 
 	@Override

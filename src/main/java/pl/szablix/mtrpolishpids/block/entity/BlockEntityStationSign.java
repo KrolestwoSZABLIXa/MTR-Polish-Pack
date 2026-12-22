@@ -116,7 +116,7 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 		final int len = Math.max(5, stationName.length());
 		final float extraIcon = showTrainIcon ? 0.55f : 0.0f;
 		final float half = (len * 0.195f + 0.85f + extraIcon) / 2.0f;
-		return Math.max(1.25f, Math.min(2.85f, half));
+		return Math.max(1.25f, Math.min(3.60f, half));
 	}
 
 	/**

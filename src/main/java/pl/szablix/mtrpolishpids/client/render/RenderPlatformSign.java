@@ -2,6 +2,7 @@ package pl.szablix.mtrpolishpids.client.render;
 
 import org.mtr.core.data.Platform;
 import org.mtr.core.data.Position;
+import org.mtr.core.data.Station;
 import org.mtr.mapping.holder.BlockPos;
 import org.mtr.mapping.holder.BlockState;
 import org.mtr.mapping.holder.Direction;
@@ -9,23 +10,33 @@ import org.mtr.mapping.holder.World;
 import org.mtr.mapping.mapper.BlockEntityRenderer;
 import org.mtr.mapping.mapper.DirectionHelper;
 import org.mtr.mapping.mapper.GraphicsHolder;
+import org.mtr.mod.InitClient;
 import org.mtr.mod.block.IBlock;
 import org.mtr.mod.client.MinecraftClientData;
 import org.mtr.mod.render.MoreRenderLayers;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPlatformSign;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Renders PKP PLK Ipi-2 pole-mounted wing signs:
+ * Renders PKP PLK Ipi-2 platform / track / sector signs:
  *  - Mode 0: Platform + Track (2 rows)
  *  - Mode 1: Track + Sector (2 rows)
  *  - Mode 2: Platform + Track + Sector (3 rows, PNTA-D)
  *  - Mode 3: Platform Only (compact 1 row)
  *  - Mode 4: Track Only (compact 1 row)
  *  - Mode 5: Sector Only (compact 1 row)
- * Supports optional automatic MTR platform parsing using pattern "1 tor 1 (A)".
+ *  - Mode 6: Wide PNT (Tor | Peron | Tor)
+ * Supports:
+ *  - Selecting a specific MTR platform from the station (1 platform per sign)
+ *  - Segment-accurate nearest-track auto-detection ("1 tor 1 (A)")
+ *  - Pole-mounted (Both / Left / Right), flush side-mounted without pole (Left / Right), and Wall-mounted variants
  */
 public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformSign> {
 
@@ -64,7 +75,91 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 	}
 
 	/**
-	 * Finds nearest left and right MTR platforms relative to sign facing.
+	 * Returns all MTR platforms belonging to the current station (or within 48 blocks of the platform track segment),
+	 * sorted naturally by platform name.
+	 */
+	public static List<Platform> getStationPlatforms(BlockPos pos) {
+		final Map<Long, Platform> byId = new LinkedHashMap<>();
+		try {
+			Station station = InitClient.findStation(pos);
+			if (station == null) {
+				double bestDistSq = 96.0 * 96.0;
+				for (Station s : MinecraftClientData.getInstance().stations) {
+					if (s == null || !s.isValid()) {
+						continue;
+					}
+					final Position c = s.getCenter();
+					final double dx = c.getX() - pos.getX();
+					final double dz = c.getZ() - pos.getZ();
+					final double dSq = dx * dx + dz * dz;
+					if (dSq < bestDistSq) {
+						bestDistSq = dSq;
+						station = s;
+					}
+				}
+			}
+			if (station != null) {
+				for (Platform p : station.savedRails) {
+					if (p != null) {
+						byId.put(p.getId(), p);
+					}
+				}
+			}
+			if (byId.isEmpty()) {
+				for (Platform p : MinecraftClientData.getInstance().platforms) {
+					if (p == null) {
+						continue;
+					}
+					final double[] closest = closestPointOnPlatform(p, pos);
+					if (Math.abs(closest[1] - pos.getY()) <= 16.0 && closest[3] <= 48.0 * 48.0) {
+						byId.put(p.getId(), p);
+					}
+				}
+			}
+		} catch (Throwable ignored) {
+		}
+		final List<Platform> list = new ArrayList<>(byId.values());
+		list.sort(Comparator.comparing(p -> p.getName() == null ? "" : p.getName(), String.CASE_INSENSITIVE_ORDER));
+		return list;
+	}
+
+	/**
+	 * Computes the closest point on a platform's track segment [p1, p2] to pos.
+	 * Returns [cx, cy, cz, horizDistSq].
+	 */
+	private static double[] closestPointOnPlatform(Platform p, BlockPos pos) {
+		final Position p1 = p.getRandomPosition();
+		final Position p2 = p1 != null ? p.getOtherPosition(p1) : null;
+		final double px = pos.getX() + 0.5;
+		final double pz = pos.getZ() + 0.5;
+		if (p1 == null || p2 == null) {
+			final Position mid = p.getMidPosition();
+			final double dx = mid.getX() - px;
+			final double dz = mid.getZ() - pz;
+			return new double[]{mid.getX(), mid.getY(), mid.getZ(), dx * dx + dz * dz};
+		}
+		final double ax = p1.getX() + 0.5;
+		final double az = p1.getZ() + 0.5;
+		final double bx = p2.getX() + 0.5;
+		final double bz = p2.getZ() + 0.5;
+		final double abx = bx - ax;
+		final double abz = bz - az;
+		final double lenSq = abx * abx + abz * abz;
+		double t = 0.5;
+		if (lenSq > 0.0001) {
+			t = ((px - ax) * abx + (pz - az) * abz) / lenSq;
+			t = Math.max(0.0, Math.min(1.0, t));
+		}
+		final double cx = ax + t * abx;
+		final double cz = az + t * abz;
+		final double cy = p1.getY() + t * (p2.getY() - p1.getY());
+		final double dx = cx - px;
+		final double dz = cz - pz;
+		return new double[]{cx, cy, cz, dx * dx + dz * dz};
+	}
+
+	/**
+	 * Finds nearest left and right MTR platforms relative to sign facing using exact segment distance.
 	 * Returns [leftParsed, rightParsed], each being [platform, track, sector] or null if none found.
 	 */
 	public static String[][] detectNearestPlatforms(BlockPos pos, Direction facing) {
@@ -73,7 +168,6 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		Platform bestRight = null;
 		double bestRightDist = Double.MAX_VALUE;
 
-		// Local right vector when facing the front (+Z) of the sign
 		final double rightX;
 		final double rightZ;
 		if (facing == Direction.NORTH) {
@@ -91,28 +185,28 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		}
 
 		try {
-			for (Platform p : MinecraftClientData.getInstance().platforms) {
+			final List<Platform> candidates = getStationPlatforms(pos);
+			for (Platform p : candidates) {
 				if (p == null) {
 					continue;
 				}
-				final Position mid = p.getMidPosition();
-				final double dx = mid.getX() - pos.getX();
-				final double dy = mid.getY() - pos.getY();
-				final double dz = mid.getZ() - pos.getZ();
-				if (Math.abs(dy) > 8.0) {
+				final double[] closest = closestPointOnPlatform(p, pos);
+				if (Math.abs(closest[1] - pos.getY()) > 10.0) {
 					continue;
 				}
-				final double distSq = dx * dx + dz * dz;
-				if (distSq > 26.0 * 26.0) {
+				final double distSq = closest[3];
+				if (distSq > 36.0 * 36.0) {
 					continue;
 				}
+				final double dx = closest[0] - (pos.getX() + 0.5);
+				final double dz = closest[2] - (pos.getZ() + 0.5);
 				final double sideDot = dx * rightX + dz * rightZ;
-				if (sideDot < -0.5) {
+				if (sideDot < -0.25) {
 					if (distSq < bestLeftDist) {
 						bestLeftDist = distSq;
 						bestLeft = p;
 					}
-				} else if (sideDot > 0.5) {
+				} else if (sideDot > 0.25) {
 					if (distSq < bestRightDist) {
 						bestRightDist = distSq;
 						bestRight = p;
@@ -144,6 +238,7 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		final boolean showPole = entity.isShowPole();
 		final boolean backlit = entity.isBacklit();
 		final int faceLight = backlit ? GraphicsHolder.getDefaultLight() : light;
+		final boolean isWall = (wings == BlockEntityPlatformSign.WINGS_WALL);
 		final boolean hasLeft = (wings == BlockEntityPlatformSign.WINGS_BOTH || wings == BlockEntityPlatformSign.WINGS_LEFT);
 		final boolean hasRight = (wings == BlockEntityPlatformSign.WINGS_BOTH || wings == BlockEntityPlatformSign.WINGS_RIGHT);
 
@@ -154,7 +249,19 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		String r2 = entity.getRightMid();
 		String r3 = entity.getRightBottom();
 
-		if (entity.isAutoMtr()) {
+		final long selectedPlatId = entity.getSelectedPlatformId();
+		if (selectedPlatId != 0L) {
+			final Platform selected = MinecraftClientData.getInstance().platformIdMap.get(selectedPlatId);
+			if (selected != null && selected.getName() != null && !selected.getName().isEmpty()) {
+				final String[] mapped = mapParsedToMode(mode, parsePlatformTrackSector(selected.getName()));
+				l1 = mapped[0];
+				l2 = mapped[1];
+				l3 = mapped[2];
+				r1 = mapped[0];
+				r2 = mapped[1];
+				r3 = mapped[2];
+			}
+		} else if (entity.isAutoMtr()) {
 			final String[][] detected = detectNearestPlatforms(blockPos, facing);
 			if (detected[0] != null) {
 				final String[] mapped = mapParsedToMode(mode, detected[0]);
@@ -178,18 +285,23 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 			final float outerHalfZ = 0.032f;
 			final float yBot;
 			final float yTop;
+			final float zCenter;
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
-				// Freestanding on 2 RAL 7047 posts (2.40m clearance)
 				yBot = 2.40f;
 				yTop = yBot + panelH;
+				zCenter = 0.0f;
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
-				// Suspended from ceiling/canopy
 				yTop = 0.72f;
 				yBot = yTop - panelH;
+				zCenter = 0.0f;
+			} else if (wings == BlockEntityPlatformSign.WINGS_WALL) {
+				yBot = 0.19f;
+				yTop = yBot + panelH;
+				zCenter = -0.455f;
 			} else {
-				// Mounted on top of a single central pole
 				yBot = 0.38f;
 				yTop = yBot + panelH;
+				zCenter = 0.0f;
 			}
 
 			graphicsHolder.push();
@@ -197,10 +309,16 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 			graphicsHolder.rotateYDegrees(-facing.asRotation());
 			graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(PKPRenderHelper.TEXTURE_WHITE));
 
-			// Blue-white-blue sandwich board
-			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, -outerHalfZ, halfW, yTop, -coreHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
-			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, -coreHalfZ, halfW, yTop, coreHalfZ, PKPRenderHelper.COLOR_RAL_9010_WHITE, light);
-			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, coreHalfZ, halfW, yTop, outerHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
+			if (wings == BlockEntityPlatformSign.WINGS_WALL) {
+				PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, zCenter - outerHalfZ, halfW, yTop, zCenter + coreHalfZ, PKPRenderHelper.COLOR_RAL_9010_WHITE, light);
+				PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, zCenter + coreHalfZ, halfW, yTop, zCenter + outerHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
+				PKPRenderHelper.drawBox(graphicsHolder, -halfW * 0.7f - 0.03f, yBot + 0.08f, -0.50f, -halfW * 0.7f + 0.03f, yTop - 0.08f, zCenter - outerHalfZ, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
+				PKPRenderHelper.drawBox(graphicsHolder, halfW * 0.7f - 0.03f, yBot + 0.08f, -0.50f, halfW * 0.7f + 0.03f, yTop - 0.08f, zCenter - outerHalfZ, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
+			} else {
+				PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, -outerHalfZ, halfW, yTop, -coreHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
+				PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, -coreHalfZ, halfW, yTop, coreHalfZ, PKPRenderHelper.COLOR_RAL_9010_WHITE, light);
+				PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, coreHalfZ, halfW, yTop, outerHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
+			}
 
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
 				final float postHalf = 0.055f;
@@ -217,8 +335,7 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
 				PKPRenderHelper.drawBoxShaded(graphicsHolder, strutX - 0.03f, yTop, -0.03f, strutX + 0.03f, 1.0f, 0.03f,
 						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
-			} else if (showPole) {
-				// Mounted on top of central pole
+			} else if (wings == BlockEntityPlatformSign.WINGS_RIGHT && showPole) {
 				PKPRenderHelper.drawBoxShaded(graphicsHolder, -0.078f, 0.0f, -0.078f, 0.078f, yBot, 0.078f,
 						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
 			}
@@ -226,12 +343,14 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 			final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getWidePntTexture(l2, l1, r2);
 			if (frontTex != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(frontTex.identifier) : MoreRenderLayers.getExterior(frontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBot, halfW, yTop, outerHalfZ + 0.002f, 0xFFFFFFFF, faceLight);
+				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBot, halfW, yTop, zCenter + outerHalfZ + 0.002f, 0xFFFFFFFF, faceLight);
 			}
-			final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getWidePntTexture(r2, l1, l2);
-			if (backTex != null) {
-				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(backTex.identifier) : MoreRenderLayers.getExterior(backTex.identifier));
-				PKPRenderHelper.drawQuadBack(graphicsHolder, -halfW, yBot, halfW, yTop, -outerHalfZ - 0.002f, 0xFFFFFFFF, faceLight);
+			if (wings != BlockEntityPlatformSign.WINGS_WALL) {
+				final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getWidePntTexture(r2, l1, l2);
+				if (backTex != null) {
+					graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(backTex.identifier) : MoreRenderLayers.getExterior(backTex.identifier));
+					PKPRenderHelper.drawQuadBack(graphicsHolder, -halfW, yBot, halfW, yTop, -outerHalfZ - 0.002f, 0xFFFFFFFF, faceLight);
+				}
 			}
 			graphicsHolder.pop();
 			return;
@@ -250,25 +369,48 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 			wingW = 1.12f;
 			wingH = 0.74f; // 2 rows
 		} else {
-			// Single-row compact height (Tylko Peron / Tylko Tor / Tylko Sektor)
 			wingW = 1.08f;
 			wingH = 0.40f;
 		}
 
 		final float yBottom = 0.50f - wingH / 2.0f;
 		final float yTop = 0.50f + wingH / 2.0f;
-		final float poleR = 0.078f;       // Matches BlockSupportPole (2.5 px = 15.6 cm)
-		final float bracketGap = 0.115f;
 		final float panelHalfThick = 0.015f;
 
 		graphicsHolder.push();
 		graphicsHolder.translate(0.5, 0, 0.5);
 		graphicsHolder.rotateYDegrees(-facing.asRotation());
 
-		// 1. Render pole, clamps, brackets, and panel cores
+		// Wall-mounted flat variant (single-sided, flush against the back wall)
+		if (isWall) {
+			final float halfW = wingW / 2.0f;
+			final float zCenter = -0.46f;
+			graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(PKPRenderHelper.TEXTURE_WHITE));
+			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBottom, zCenter - panelHalfThick, halfW, yTop, zCenter + panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
+			PKPRenderHelper.drawBox(graphicsHolder, -halfW * 0.65f - 0.025f, yBottom + 0.06f, -0.50f, -halfW * 0.65f + 0.025f, yTop - 0.06f, zCenter - panelHalfThick, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
+			PKPRenderHelper.drawBox(graphicsHolder, halfW * 0.65f - 0.025f, yBottom + 0.06f, -0.50f, halfW * 0.65f + 0.025f, yTop - 0.06f, zCenter - panelHalfThick, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
+
+			final PKPIpi2TextureManager.DynamicIpi2Texture wallTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, true);
+			if (wallTex != null) {
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(wallTex.identifier) : MoreRenderLayers.getExterior(wallTex.identifier));
+				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBottom, halfW, yTop, zCenter + panelHalfThick + 0.002f, 0xFFFFFFFF, faceLight);
+			}
+			graphicsHolder.pop();
+			return;
+		}
+
+		final float poleR = 0.078f;
+		final float bracketGap = 0.115f;
+		final boolean effectivePole = (wings == BlockEntityPlatformSign.WINGS_BOTH) || showPole;
+
 		graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(PKPRenderHelper.TEXTURE_WHITE));
 
-		if (showPole) {
+		final float leftX1;
+		final float leftX2;
+		final float rightX1;
+		final float rightX2;
+
+		if (effectivePole) {
 			PKPRenderHelper.drawBoxShaded(
 					graphicsHolder,
 					-poleR, 0.0f, -poleR,
@@ -278,52 +420,71 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 					PKPRenderHelper.COLOR_RAL_7047_BACK,
 					light
 			);
-		}
 
-		// Clamp bands hugging the pole
-		final float clampR = poleR + 0.014f;
-		final float clampInset = Math.min(0.08f, wingH * 0.18f);
-		PKPRenderHelper.drawBox(graphicsHolder, -clampR, yBottom + clampInset, -clampR, clampR, yBottom + clampInset + 0.05f, clampR, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
-		PKPRenderHelper.drawBox(graphicsHolder, -clampR, yTop - clampInset - 0.05f, -clampR, clampR, yTop - clampInset, clampR, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
+			final float clampR = poleR + 0.014f;
+			final float clampInset = Math.min(0.08f, wingH * 0.18f);
+			PKPRenderHelper.drawBox(graphicsHolder, -clampR, yBottom + clampInset, -clampR, clampR, yBottom + clampInset + 0.05f, clampR, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
+			PKPRenderHelper.drawBox(graphicsHolder, -clampR, yTop - clampInset - 0.05f, -clampR, clampR, yTop - clampInset, clampR, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 
-		if (hasLeft) {
-			PKPRenderHelper.drawBox(graphicsHolder, -bracketGap, yBottom + 0.025f, -0.026f, -poleR, yTop - 0.025f, 0.026f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
-			PKPRenderHelper.drawBox(graphicsHolder, -bracketGap - wingW, yBottom, -panelHalfThick, -bracketGap, yTop, panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
-		}
+			leftX1 = -bracketGap - wingW;
+			leftX2 = -bracketGap;
+			rightX1 = bracketGap;
+			rightX2 = bracketGap + wingW;
 
-		if (hasRight) {
-			PKPRenderHelper.drawBox(graphicsHolder, poleR, yBottom + 0.025f, -0.026f, bracketGap, yTop - 0.025f, 0.026f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
-			PKPRenderHelper.drawBox(graphicsHolder, bracketGap, yBottom, -panelHalfThick, bracketGap + wingW, yTop, panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
+			if (hasLeft) {
+				PKPRenderHelper.drawBox(graphicsHolder, -bracketGap, yBottom + 0.025f, -0.026f, -poleR, yTop - 0.025f, 0.026f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
+				PKPRenderHelper.drawBox(graphicsHolder, leftX1, yBottom, -panelHalfThick, leftX2, yTop, panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
+			}
+			if (hasRight) {
+				PKPRenderHelper.drawBox(graphicsHolder, poleR, yBottom + 0.025f, -0.026f, bracketGap, yTop - 0.025f, 0.026f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
+				PKPRenderHelper.drawBox(graphicsHolder, rightX1, yBottom, -panelHalfThick, rightX2, yTop, panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
+			}
+		} else {
+			// Side-mounted WITHOUT pole: flush aluminum mounting strip touching the neighboring block/wall edge (±0.50), no protruding clamps!
+			final float stripThick = 0.030f;
+			leftX2 = 0.50f - stripThick;
+			leftX1 = leftX2 - wingW;
+			rightX1 = -0.50f + stripThick;
+			rightX2 = rightX1 + wingW;
+
+			if (hasLeft) {
+				PKPRenderHelper.drawBox(graphicsHolder, leftX2, yBottom + 0.015f, -0.028f, 0.50f, yTop - 0.015f, 0.028f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
+				PKPRenderHelper.drawBox(graphicsHolder, leftX1, yBottom, -panelHalfThick, leftX2, yTop, panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
+			}
+			if (hasRight) {
+				PKPRenderHelper.drawBox(graphicsHolder, -0.50f, yBottom + 0.015f, -0.028f, rightX1, yTop - 0.015f, 0.028f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
+				PKPRenderHelper.drawBox(graphicsHolder, rightX1, yBottom, -panelHalfThick, rightX2, yTop, panelHalfThick, PKPRenderHelper.COLOR_RAL_5003_SIDE, light);
+			}
 		}
 
 		final float zFront = panelHalfThick + 0.002f;
 		final float zBack = -panelHalfThick - 0.002f;
 
-		// 2. Left Wing faces (-X side)
+		// Left Wing faces
 		if (hasLeft) {
 			final PKPIpi2TextureManager.DynamicIpi2Texture leftFrontTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, true);
 			if (leftFrontTex != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(leftFrontTex.identifier) : MoreRenderLayers.getExterior(leftFrontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, -bracketGap - wingW, yBottom, -bracketGap, yTop, zFront, 0xFFFFFFFF, faceLight);
+				PKPRenderHelper.drawQuadFront(graphicsHolder, leftX1, yBottom, leftX2, yTop, zFront, 0xFFFFFFFF, faceLight);
 			}
 			final PKPIpi2TextureManager.DynamicIpi2Texture leftBackTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, false);
 			if (leftBackTex != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(leftBackTex.identifier) : MoreRenderLayers.getExterior(leftBackTex.identifier));
-				PKPRenderHelper.drawQuadBack(graphicsHolder, -bracketGap - wingW, yBottom, -bracketGap, yTop, zBack, 0xFFFFFFFF, faceLight);
+				PKPRenderHelper.drawQuadBack(graphicsHolder, leftX1, yBottom, leftX2, yTop, zBack, 0xFFFFFFFF, faceLight);
 			}
 		}
 
-		// 3. Right Wing faces (+X side)
+		// Right Wing faces
 		if (hasRight) {
 			final PKPIpi2TextureManager.DynamicIpi2Texture rightFrontTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, r1, r2, r3, false);
 			if (rightFrontTex != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(rightFrontTex.identifier) : MoreRenderLayers.getExterior(rightFrontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, bracketGap, yBottom, bracketGap + wingW, yTop, zFront, 0xFFFFFFFF, faceLight);
+				PKPRenderHelper.drawQuadFront(graphicsHolder, rightX1, yBottom, rightX2, yTop, zFront, 0xFFFFFFFF, faceLight);
 			}
 			final PKPIpi2TextureManager.DynamicIpi2Texture rightBackTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, r1, r2, r3, true);
 			if (rightBackTex != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(rightBackTex.identifier) : MoreRenderLayers.getExterior(rightBackTex.identifier));
-				PKPRenderHelper.drawQuadBack(graphicsHolder, bracketGap, yBottom, bracketGap + wingW, yTop, zBack, 0xFFFFFFFF, faceLight);
+				PKPRenderHelper.drawQuadBack(graphicsHolder, rightX1, yBottom, rightX2, yTop, zBack, 0xFFFFFFFF, faceLight);
 			}
 		}
 
