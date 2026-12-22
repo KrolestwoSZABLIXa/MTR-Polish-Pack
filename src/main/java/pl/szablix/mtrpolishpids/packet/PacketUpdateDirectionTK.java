@@ -57,7 +57,10 @@ public class PacketUpdateDirectionTK extends PacketHandler {
 			tk.setRightCities(rightCities);
 			tk.setMountType(mountType);
 			tk.setBacklit(backlit);
-			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
+			final org.mtr.mapping.holder.BlockState state = world.getBlockState(blockPos);
+			final org.mtr.mapping.holder.Direction facing = org.mtr.mod.block.IBlock.getStatePropertySafe(state, org.mtr.mapping.mapper.DirectionHelper.FACING);
+			pl.szablix.mtrpolishpids.block.BlockSignHitboxPart.syncUpperHitboxes(world, blockPos, facing, mountType == BlockEntityDirectionTK.MOUNT_FREESTANDING);
+			world.updateListeners(blockPos, state, state, 3);
 		}
 	}
 }

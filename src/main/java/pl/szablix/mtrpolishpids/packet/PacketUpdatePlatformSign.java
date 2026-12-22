@@ -92,7 +92,11 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 			signEntity.setShowPole(showPole);
 			signEntity.setAutoMtr(autoMtr);
 			signEntity.setBacklit(backlit);
-			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
+			final org.mtr.mapping.holder.BlockState state = world.getBlockState(blockPos);
+			final org.mtr.mapping.holder.Direction facing = org.mtr.mod.block.IBlock.getStatePropertySafe(state, org.mtr.mapping.mapper.DirectionHelper.FACING);
+			final boolean isStandingWide = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT && wingsMode == BlockEntityPlatformSign.WINGS_BOTH);
+			pl.szablix.mtrpolishpids.block.BlockSignHitboxPart.syncUpperHitboxes(world, blockPos, facing, isStandingWide);
+			world.updateListeners(blockPos, state, state, 3);
 		}
 	}
 }

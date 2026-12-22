@@ -67,7 +67,10 @@ public class PacketUpdateStationSign extends PacketHandler {
 			signEntity.setBacklit(backlit);
 			signEntity.setAutoWidth(autoWidth);
 			signEntity.setShowTrainIcon(showTrainIcon);
-			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
+			final org.mtr.mapping.holder.BlockState state = world.getBlockState(blockPos);
+			final org.mtr.mapping.holder.Direction facing = org.mtr.mod.block.IBlock.getStatePropertySafe(state, org.mtr.mapping.mapper.DirectionHelper.FACING);
+			pl.szablix.mtrpolishpids.block.BlockSignHitboxPart.syncUpperHitboxes(world, blockPos, facing, mountType == BlockEntityStationSign.MOUNT_FREESTANDING);
+			world.updateListeners(blockPos, state, state, 3);
 		}
 	}
 }

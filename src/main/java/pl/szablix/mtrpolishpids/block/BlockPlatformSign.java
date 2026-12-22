@@ -60,6 +60,15 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 	}
 
 	@Override
+	public void onBreak2(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+		if (!world.isClient()) {
+			final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+			BlockSignHitboxPart.syncUpperHitboxes(world, pos, facing, false);
+		}
+		super.onBreak2(world, pos, state, player);
+	}
+
+	@Override
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		int mode = BlockEntityPlatformSign.MODE_PLATFORM_TRACK;
@@ -75,11 +84,10 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 
 		if (mode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
-				// Exact unclamped hitbox directly on the two flush outer posts
-				final double postPx = (1.48 + 0.055) * 16.0;
-				final VoxelShape post1 = PKPShapeHelper.createRotatedBox(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
-				final VoxelShape post2 = PKPShapeHelper.createRotatedBox(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
-				return VoxelShapes.union(post1, post2);
+				if (world.getBlockState(pos.up(2)).isOf(MTRPolishPIDS.BLOCK_SIGN_HITBOX_PART.get())) {
+					return VoxelShapes.empty();
+				}
+				return IBlock.getVoxelShapeByDirection(4, 0, 7, 12, 4, 9, facing);
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
 				return IBlock.getVoxelShapeByDirection(0, 1.5, 7.2, 16, 16, 8.8, facing);
 			} else {
@@ -117,7 +125,7 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 		if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
 			final BlockEntityPlatformSign sign = (BlockEntityPlatformSign) entity.data;
 			if (sign.getSignMode() == BlockEntityPlatformSign.MODE_WIDE_PNT && sign.getWingsMode() == BlockEntityPlatformSign.WINGS_BOTH) {
-				return getOutlineShape2(state, world, pos, context);
+				return VoxelShapes.empty();
 			}
 		}
 		return IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing);
