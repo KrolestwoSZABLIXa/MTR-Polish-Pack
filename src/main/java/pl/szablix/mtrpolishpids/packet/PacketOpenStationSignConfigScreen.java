@@ -14,6 +14,7 @@ public class PacketOpenStationSignConfigScreen extends PacketHandler {
 	private final int mountType;
 	private final boolean backlit;
 	private final boolean autoWidth;
+	private final boolean showTrainIcon;
 
 	public PacketOpenStationSignConfigScreen(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -22,15 +23,17 @@ public class PacketOpenStationSignConfigScreen extends PacketHandler {
 		this.mountType = receiver.readInt();
 		this.backlit = receiver.readBoolean();
 		this.autoWidth = receiver.readBoolean();
+		this.showTrainIcon = receiver.readBoolean();
 	}
 
-	public PacketOpenStationSignConfigScreen(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth) {
+	public PacketOpenStationSignConfigScreen(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth, boolean showTrainIcon) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.widthBlocks = widthBlocks;
 		this.mountType = mountType;
 		this.backlit = backlit;
 		this.autoWidth = autoWidth;
+		this.showTrainIcon = showTrainIcon;
 	}
 
 	@Override
@@ -41,10 +44,11 @@ public class PacketOpenStationSignConfigScreen extends PacketHandler {
 		sender.writeInt(mountType);
 		sender.writeBoolean(backlit);
 		sender.writeBoolean(autoWidth);
+		sender.writeBoolean(showTrainIcon);
 	}
 
 	@Override
 	public void runClient() {
-		PKPClientPacketHelper.openStationSignConfigScreen(blockPos, stationName, widthBlocks, mountType, backlit, autoWidth);
+		PKPClientPacketHelper.openStationSignConfigScreen(blockPos, stationName, widthBlocks, mountType, backlit, autoWidth, showTrainIcon);
 	}
 }

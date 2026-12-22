@@ -68,7 +68,7 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 		final int posterLight = backlit ? GraphicsHolder.getDefaultLight() : light;
 
 		final List<String> mtrRoutes = collectStationRoutes(blockPos, entity.getPlatformFilter(), entity.getRouteFilter());
-		final PKPIpi2TextureManager.DynamicIpi2Texture friezeTex = PKPIpi2TextureManager.getCabinetFriezeTexture(friezeMode, panelCount, stationName, logoText);
+		final PKPIpi2TextureManager.DynamicIpi2Texture friezeTex = PKPIpi2TextureManager.getCabinetFriezeTexture(friezeMode, panelCount, stationName, logoText, entity.isShowTrainIcon());
 
 		// Enhanced proportions (Ipi-2 § 31):
 		// Each panel = 0.92m wide (0.78m glazed window + 0.07m aluminum rails), total height = 2.54m

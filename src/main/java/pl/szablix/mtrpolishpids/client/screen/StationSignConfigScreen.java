@@ -27,6 +27,7 @@ public class StationSignConfigScreen extends ScreenExtension {
 	private int mountType;
 	private boolean backlit;
 	private boolean autoWidth;
+	private boolean showTrainIcon;
 
 	private final TextFieldWidgetExtension textFieldStationName;
 	private final ButtonWidgetExtension buttonFetchMtr;
@@ -34,10 +35,11 @@ public class StationSignConfigScreen extends ScreenExtension {
 	private ButtonWidgetExtension buttonWidth;
 	private final CheckboxWidgetExtension checkboxAutoWidth;
 	private final CheckboxWidgetExtension checkboxBacklit;
+	private final CheckboxWidgetExtension checkboxTrainIcon;
 	private final ButtonWidgetExtension buttonSave;
 	private final ButtonWidgetExtension buttonCancel;
 
-	public StationSignConfigScreen(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth) {
+	public StationSignConfigScreen(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth, boolean showTrainIcon) {
 		super(TextHelper.translatable("gui.mtr_polish_pack.station_sign_title"));
 		this.blockPos = blockPos;
 		this.stationName = (stationName == null || stationName.trim().isEmpty()) ? "Warszawa Centralna" : stationName.trim();
@@ -45,6 +47,7 @@ public class StationSignConfigScreen extends ScreenExtension {
 		this.mountType = Math.max(0, Math.min(2, mountType));
 		this.backlit = backlit;
 		this.autoWidth = autoWidth;
+		this.showTrainIcon = showTrainIcon;
 
 		textFieldStationName = new TextFieldWidgetExtension(0, 0, 0, 20, 60, TextCase.DEFAULT, null, null);
 		buttonFetchMtr = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.fetch_mtr_station"), button -> {
@@ -69,6 +72,7 @@ public class StationSignConfigScreen extends ScreenExtension {
 			this.buttonWidth.setVisibleMapped(!checked);
 		});
 		checkboxBacklit = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), backlit, checked -> this.backlit = checked);
+		checkboxTrainIcon = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), showTrainIcon, checked -> this.showTrainIcon = checked);
 
 		buttonSave = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.save"), button -> {
 			String updatedName = textFieldStationName.getText2().trim();
@@ -77,6 +81,7 @@ public class StationSignConfigScreen extends ScreenExtension {
 			}
 			final boolean updatedBacklit = checkboxBacklit.isChecked2();
 			final boolean updatedAuto = checkboxAutoWidth.isChecked2();
+			final boolean updatedIcon = checkboxTrainIcon.isChecked2();
 			final BlockEntity entity = MinecraftClient.getInstance().getWorldMapped().getBlockEntity(blockPos);
 			if (entity != null && entity.data instanceof BlockEntityStationSign) {
 				final BlockEntityStationSign signEntity = (BlockEntityStationSign) entity.data;
@@ -85,8 +90,9 @@ public class StationSignConfigScreen extends ScreenExtension {
 				signEntity.setMountType(this.mountType);
 				signEntity.setBacklit(updatedBacklit);
 				signEntity.setAutoWidth(updatedAuto);
+				signEntity.setShowTrainIcon(updatedIcon);
 			}
-			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdateStationSign(blockPos, updatedName, this.widthBlocks, this.mountType, updatedBacklit, updatedAuto));
+			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdateStationSign(blockPos, updatedName, this.widthBlocks, this.mountType, updatedBacklit, updatedAuto, updatedIcon));
 			onClose2();
 		});
 		buttonCancel = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.cancel"), button -> onClose2());
@@ -118,23 +124,26 @@ public class StationSignConfigScreen extends ScreenExtension {
 		addChild(new ClickableWidget(buttonWidth));
 		addChild(new ClickableWidget(checkboxAutoWidth));
 		addChild(new ClickableWidget(checkboxBacklit));
+		addChild(new ClickableWidget(checkboxTrainIcon));
 		addChild(new ClickableWidget(buttonSave));
 		addChild(new ClickableWidget(buttonCancel));
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
 
-		IDrawing.setPositionAndWidth(textFieldStationName, centerX - 115, centerY - 76, 160);
-		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX + 50, centerY - 76, 65);
-		IDrawing.setPositionAndWidth(buttonMountType, centerX - 115, centerY - 44, 135);
-		IDrawing.setPositionAndWidth(buttonWidth, centerX + 25, centerY - 44, 90);
-		IDrawing.setPositionAndWidth(checkboxAutoWidth, centerX - 115, centerY - 14, 20);
-		IDrawing.setPositionAndWidth(checkboxBacklit, centerX - 115, centerY + 12, 20);
-		IDrawing.setPositionAndWidth(buttonSave, centerX - 115, centerY + 46, 110);
-		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 46, 110);
+		IDrawing.setPositionAndWidth(textFieldStationName, centerX - 115, centerY - 82, 160);
+		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX + 50, centerY - 82, 65);
+		IDrawing.setPositionAndWidth(buttonMountType, centerX - 115, centerY - 52, 135);
+		IDrawing.setPositionAndWidth(buttonWidth, centerX + 25, centerY - 52, 90);
+		IDrawing.setPositionAndWidth(checkboxAutoWidth, centerX - 115, centerY - 24, 20);
+		IDrawing.setPositionAndWidth(checkboxBacklit, centerX - 115, centerY + 2, 20);
+		IDrawing.setPositionAndWidth(checkboxTrainIcon, centerX - 115, centerY + 28, 20);
+		IDrawing.setPositionAndWidth(buttonSave, centerX - 115, centerY + 60, 110);
+		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 60, 110);
 
 		checkboxAutoWidth.setChecked(autoWidth);
 		checkboxBacklit.setChecked(backlit);
+		checkboxTrainIcon.setChecked(showTrainIcon);
 		buttonWidth.setVisibleMapped(!autoWidth);
 		buttonMountType.setMessage2(Text.cast(TextHelper.translatable(getMountTypeKey())));
 		buttonWidth.setMessage2(Text.cast(TextHelper.translatable(getWidthKey())));
@@ -157,10 +166,11 @@ public class StationSignConfigScreen extends ScreenExtension {
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
-		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.station_sign_title"), centerX, centerY - 102, -1);
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.station_name"), centerX - 115, centerY - 88, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.auto_width"), centerX - 90, centerY - 8, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.backlit_option"), centerX - 90, centerY + 18, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.station_sign_title"), centerX, centerY - 108, -1);
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.station_name"), centerX - 115, centerY - 94, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.auto_width"), centerX - 90, centerY - 18, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.backlit_option"), centerX - 90, centerY + 8, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.show_train_icon"), centerX - 90, centerY + 34, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
 
 		super.render(graphicsHolder, mouseX, mouseY, tickDelta);
 	}

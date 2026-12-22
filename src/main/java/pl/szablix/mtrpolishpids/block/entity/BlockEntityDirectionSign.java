@@ -31,6 +31,7 @@ public class BlockEntityDirectionSign extends BlockEntityExtension {
 	private static final String KEY_SUB_TEXT = "sub_text";
 	private static final String KEY_MOUNT = "mount_type";
 	private static final String KEY_BACKLIT = "backlit";
+	private static final String KEY_SHOW_TRAIN_ICON = "show_train_icon";
 
 	private int preset = PRESET_PLATFORM;
 	private int arrowDir = ARROW_UP;
@@ -38,6 +39,7 @@ public class BlockEntityDirectionSign extends BlockEntityExtension {
 	private String subText = "";
 	private int mountType = MOUNT_WALL;
 	private boolean backlit = false;
+	private boolean showTrainIcon = true;
 
 	public BlockEntityDirectionSign(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_DIRECTION_SIGN.get(), pos, state);
@@ -52,6 +54,7 @@ public class BlockEntityDirectionSign extends BlockEntityExtension {
 		subText = compoundTag.contains(KEY_SUB_TEXT) ? compoundTag.getString(KEY_SUB_TEXT) : "";
 		mountType = compoundTag.contains(KEY_MOUNT) ? Math.max(0, Math.min(1, compoundTag.getInt(KEY_MOUNT))) : MOUNT_WALL;
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
+		showTrainIcon = !compoundTag.contains(KEY_SHOW_TRAIN_ICON) || compoundTag.getBoolean(KEY_SHOW_TRAIN_ICON);
 	}
 
 	@Override
@@ -63,6 +66,7 @@ public class BlockEntityDirectionSign extends BlockEntityExtension {
 		compoundTag.putString(KEY_SUB_TEXT, subText);
 		compoundTag.putInt(KEY_MOUNT, mountType);
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
+		compoundTag.putBoolean(KEY_SHOW_TRAIN_ICON, showTrainIcon);
 	}
 
 	public int getPreset() {
@@ -116,6 +120,15 @@ public class BlockEntityDirectionSign extends BlockEntityExtension {
 
 	public void setBacklit(boolean backlit) {
 		this.backlit = backlit;
+		markDirty2();
+	}
+
+	public boolean isShowTrainIcon() {
+		return showTrainIcon;
+	}
+
+	public void setShowTrainIcon(boolean showTrainIcon) {
+		this.showTrainIcon = showTrainIcon;
 		markDirty2();
 	}
 }

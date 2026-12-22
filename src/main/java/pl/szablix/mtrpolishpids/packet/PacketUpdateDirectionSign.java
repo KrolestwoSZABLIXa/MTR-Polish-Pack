@@ -20,6 +20,7 @@ public class PacketUpdateDirectionSign extends PacketHandler {
 	private final String subText;
 	private final int mountType;
 	private final boolean backlit;
+	private final boolean showTrainIcon;
 
 	public PacketUpdateDirectionSign(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -29,9 +30,10 @@ public class PacketUpdateDirectionSign extends PacketHandler {
 		this.subText = receiver.readString();
 		this.mountType = receiver.readInt();
 		this.backlit = receiver.readBoolean();
+		this.showTrainIcon = receiver.readBoolean();
 	}
 
-	public PacketUpdateDirectionSign(BlockPos blockPos, int preset, int arrowDir, String mainText, String subText, int mountType, boolean backlit) {
+	public PacketUpdateDirectionSign(BlockPos blockPos, int preset, int arrowDir, String mainText, String subText, int mountType, boolean backlit, boolean showTrainIcon) {
 		this.blockPos = blockPos;
 		this.preset = preset;
 		this.arrowDir = arrowDir;
@@ -39,6 +41,7 @@ public class PacketUpdateDirectionSign extends PacketHandler {
 		this.subText = subText;
 		this.mountType = mountType;
 		this.backlit = backlit;
+		this.showTrainIcon = showTrainIcon;
 	}
 
 	@Override
@@ -50,6 +53,7 @@ public class PacketUpdateDirectionSign extends PacketHandler {
 		sender.writeString(subText);
 		sender.writeInt(mountType);
 		sender.writeBoolean(backlit);
+		sender.writeBoolean(showTrainIcon);
 	}
 
 	@Override
@@ -67,6 +71,7 @@ public class PacketUpdateDirectionSign extends PacketHandler {
 			sign.setSubText(subText);
 			sign.setMountType(mountType);
 			sign.setBacklit(backlit);
+			sign.setShowTrainIcon(showTrainIcon);
 			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
 		}
 	}

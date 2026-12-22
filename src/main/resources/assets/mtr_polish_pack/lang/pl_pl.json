@@ -18,6 +18,8 @@
 	"item.mtr_polish_pack.pkp_pids_crossbar": "Belka poprzeczna pod PIDS (RAL 7047)",
 	"block.mtr_polish_pack.pkp_direction_sign": "Tablica kierunkowa / wejścia na peron PKP (Ipi-2)",
 	"item.mtr_polish_pack.pkp_direction_sign": "Tablica kierunkowa / wejścia na peron PKP (Ipi-2)",
+	"block.mtr_polish_pack.pkp_direction_tk": "Tablica kierunku pociągów PKP - TK (Ipi-2)",
+	"item.mtr_polish_pack.pkp_direction_tk": "Tablica kierunku pociągów PKP - TK (Ipi-2)",
 	"message.mtr_polish_pack.clock_right": "\u00a7b[PKP PIDS]\u00a7r Pozycja zegara: \u00a7ePo prawej stronie\u00a7r (skierowany w stron\u0119 toru)",
 	"message.mtr_polish_pack.clock_left": "\u00a7b[PKP PIDS]\u00a7r Pozycja zegara: \u00a7ePo lewej stronie\u00a7r (skierowany w stron\u0119 toru)",
 	"message.mtr_polish_pack.city_sign_e17a": "\u00a7b[MTR Polish Pack]\u00a7r Ustawiono: \u00a7aZnak E-17a (Początek miejscowości)\u00a7r: %s",
@@ -97,5 +99,10 @@
 	"gui.mtr_polish_pack.dir_main_platform": "Numer peronu (np. 1 lub 1, 2):",
 	"gui.mtr_polish_pack.dir_main_custom": "Napis polski:",
 	"gui.mtr_polish_pack.dir_sub_exit": "Opcjonalny biały pasek (np. ul. Dworcowa):",
-	"gui.mtr_polish_pack.dir_sub_custom": "Napis angielski (kursywa):"
+	"gui.mtr_polish_pack.dir_sub_custom": "Napis angielski (kursywa):",
+	"gui.mtr_polish_pack.show_train_icon": "Piktogram pociągu PKP",
+	"gui.mtr_polish_pack.tk_title": "Ustawienia tablicy kierunku pociągów TK (Ipi-2)",
+	"gui.mtr_polish_pack.tk_fetch_mtr": "Zaczytaj kierunki ze stacji MTR",
+	"gui.mtr_polish_pack.tk_left_cities": "Kierunek w lewo (←):",
+	"gui.mtr_polish_pack.tk_right_cities": "Kierunek w prawo (→):"
 }

@@ -75,8 +75,11 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 
 		if (mode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
-				// Selectable inside block bounds (never empty!), collision is empty so players can walk underneath
-				return IBlock.getVoxelShapeByDirection(0, 0, 7.2, 16, 16, 8.8, facing);
+				// Exact CitySign-style 2-post hitbox at ±1.05m (within [-16, 32], open in center!)
+				final double offsetPx = 1.05 * 16.0;
+				final VoxelShape post1 = IBlock.getVoxelShapeByDirection(8.0 - offsetPx - 1.0, 0, 6.5, 8.0 - offsetPx + 1.0, 16, 9.5, facing);
+				final VoxelShape post2 = IBlock.getVoxelShapeByDirection(8.0 + offsetPx - 1.0, 0, 6.5, 8.0 + offsetPx + 1.0, 16, 9.5, facing);
+				return VoxelShapes.union(post1, post2);
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
 				return IBlock.getVoxelShapeByDirection(0, 1.5, 7.2, 16, 16, 8.8, facing);
 			} else {
@@ -114,7 +117,7 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 		if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
 			final BlockEntityPlatformSign sign = (BlockEntityPlatformSign) entity.data;
 			if (sign.getSignMode() == BlockEntityPlatformSign.MODE_WIDE_PNT && sign.getWingsMode() == BlockEntityPlatformSign.WINGS_BOTH) {
-				return VoxelShapes.empty();
+				return getOutlineShape2(state, world, pos, context);
 			}
 		}
 		return IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing);

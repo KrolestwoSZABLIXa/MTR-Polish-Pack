@@ -1,0 +1,88 @@
+package pl.szablix.mtrpolishpids.block;
+
+import org.mtr.mapping.holder.*;
+import org.mtr.mapping.mapper.BlockEntityExtension;
+import org.mtr.mapping.mapper.BlockExtension;
+import org.mtr.mapping.mapper.BlockHelper;
+import org.mtr.mapping.mapper.BlockWithEntity;
+import org.mtr.mapping.mapper.DirectionHelper;
+import org.mtr.mapping.tool.HolderBase;
+import org.mtr.mod.block.IBlock;
+import pl.szablix.mtrpolishpids.MTRPolishPIDS;
+import pl.szablix.mtrpolishpids.block.entity.BlockEntityDirectionTK;
+import pl.szablix.mtrpolishpids.packet.PacketOpenDirectionTKConfigScreen;
+
+import java.util.List;
+
+/**
+ * PKP PLK Ipi-2 (§ 18) Train Direction Board (TK):
+ * "kierunek / direction" with left & right destination cities and MTR auto-direction detection.
+ */
+public class BlockDirectionTK extends BlockExtension implements DirectionHelper, BlockWithEntity, IBlock {
+
+	public BlockDirectionTK() {
+		super(BlockHelper.createBlockSettings(false, false));
+		setDefaultState2(getDefaultState2().with(new Property<>(FACING.data), Direction.NORTH.data));
+	}
+
+	@Override
+	public ActionResult onUse2(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
+		return IBlock.checkHoldingBrush(world, player, () -> {
+			final BlockEntity entity = world.getBlockEntity(pos);
+			if (entity != null && entity.data instanceof BlockEntityDirectionTK) {
+				final BlockEntityDirectionTK tk = (BlockEntityDirectionTK) entity.data;
+				if (!world.isClient()) {
+					tk.markDirty2();
+					MTRPolishPIDS.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenDirectionTKConfigScreen(
+							pos,
+							tk.getLeftCities(),
+							tk.getRightCities(),
+							tk.getMountType(),
+							tk.isBacklit()
+					));
+				}
+			}
+		});
+	}
+
+	@Override
+	public BlockState getPlacementState2(ItemPlacementContext ctx) {
+		final Direction facing = ctx.getPlayerFacing().getOpposite();
+		return getDefaultState2().with(new Property<>(FACING.data), facing.data);
+	}
+
+	@Override
+	public void addBlockProperties(List<HolderBase<?>> properties) {
+		properties.add(FACING);
+	}
+
+	@Override
+	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+		int mount = BlockEntityDirectionTK.MOUNT_SUSPENDED;
+		final BlockEntity entity = world.getBlockEntity(pos);
+		if (entity != null && entity.data instanceof BlockEntityDirectionTK) {
+			mount = ((BlockEntityDirectionTK) entity.data).getMountType();
+		}
+		if (mount == BlockEntityDirectionTK.MOUNT_WALL) {
+			return IBlock.getVoxelShapeByDirection(0, 1.5, 13.5, 16, 14.5, 16.0, facing);
+		} else if (mount == BlockEntityDirectionTK.MOUNT_FREESTANDING) {
+			// Exact CitySign-style 2-post hitbox at ±1.05m (open in the middle!)
+			final double offsetPx = 1.05 * 16.0;
+			final VoxelShape post1 = IBlock.getVoxelShapeByDirection(8.0 - offsetPx - 1.0, 0, 6.5, 8.0 - offsetPx + 1.0, 16, 9.5, facing);
+			final VoxelShape post2 = IBlock.getVoxelShapeByDirection(8.0 + offsetPx - 1.0, 0, 6.5, 8.0 + offsetPx + 1.0, 16, 9.5, facing);
+			return VoxelShapes.union(post1, post2);
+		}
+		return IBlock.getVoxelShapeByDirection(0, 0.5, 7.2, 16, 16.0, 8.8, facing);
+	}
+
+	@Override
+	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+		return getOutlineShape2(state, world, pos, context);
+	}
+
+	@Override
+	public BlockEntityExtension createBlockEntity(BlockPos blockPos, BlockState blockState) {
+		return new BlockEntityDirectionTK(blockPos, blockState);
+	}
+}

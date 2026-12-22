@@ -15,6 +15,7 @@ public class PacketOpenDirectionSignConfigScreen extends PacketHandler {
 	private final String subText;
 	private final int mountType;
 	private final boolean backlit;
+	private final boolean showTrainIcon;
 
 	public PacketOpenDirectionSignConfigScreen(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -24,9 +25,10 @@ public class PacketOpenDirectionSignConfigScreen extends PacketHandler {
 		this.subText = receiver.readString();
 		this.mountType = receiver.readInt();
 		this.backlit = receiver.readBoolean();
+		this.showTrainIcon = receiver.readBoolean();
 	}
 
-	public PacketOpenDirectionSignConfigScreen(BlockPos blockPos, int preset, int arrowDir, String mainText, String subText, int mountType, boolean backlit) {
+	public PacketOpenDirectionSignConfigScreen(BlockPos blockPos, int preset, int arrowDir, String mainText, String subText, int mountType, boolean backlit, boolean showTrainIcon) {
 		this.blockPos = blockPos;
 		this.preset = preset;
 		this.arrowDir = arrowDir;
@@ -34,6 +36,7 @@ public class PacketOpenDirectionSignConfigScreen extends PacketHandler {
 		this.subText = subText;
 		this.mountType = mountType;
 		this.backlit = backlit;
+		this.showTrainIcon = showTrainIcon;
 	}
 
 	@Override
@@ -45,10 +48,11 @@ public class PacketOpenDirectionSignConfigScreen extends PacketHandler {
 		sender.writeString(subText);
 		sender.writeInt(mountType);
 		sender.writeBoolean(backlit);
+		sender.writeBoolean(showTrainIcon);
 	}
 
 	@Override
 	public void runClient() {
-		PKPClientPacketHelper.openDirectionSignConfigScreen(blockPos, preset, arrowDir, mainText, subText, mountType, backlit);
+		PKPClientPacketHelper.openDirectionSignConfigScreen(blockPos, preset, arrowDir, mainText, subText, mountType, backlit, showTrainIcon);
 	}
 }

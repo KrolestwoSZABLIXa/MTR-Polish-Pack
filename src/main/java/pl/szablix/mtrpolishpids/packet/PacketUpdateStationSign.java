@@ -19,6 +19,7 @@ public class PacketUpdateStationSign extends PacketHandler {
 	private final int mountType;
 	private final boolean backlit;
 	private final boolean autoWidth;
+	private final boolean showTrainIcon;
 
 	public PacketUpdateStationSign(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -27,15 +28,17 @@ public class PacketUpdateStationSign extends PacketHandler {
 		this.mountType = receiver.readInt();
 		this.backlit = receiver.readBoolean();
 		this.autoWidth = receiver.readBoolean();
+		this.showTrainIcon = receiver.readBoolean();
 	}
 
-	public PacketUpdateStationSign(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth) {
+	public PacketUpdateStationSign(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth, boolean showTrainIcon) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.widthBlocks = widthBlocks;
 		this.mountType = mountType;
 		this.backlit = backlit;
 		this.autoWidth = autoWidth;
+		this.showTrainIcon = showTrainIcon;
 	}
 
 	@Override
@@ -46,6 +49,7 @@ public class PacketUpdateStationSign extends PacketHandler {
 		sender.writeInt(mountType);
 		sender.writeBoolean(backlit);
 		sender.writeBoolean(autoWidth);
+		sender.writeBoolean(showTrainIcon);
 	}
 
 	@Override
@@ -62,6 +66,7 @@ public class PacketUpdateStationSign extends PacketHandler {
 			signEntity.setMountType(mountType);
 			signEntity.setBacklit(backlit);
 			signEntity.setAutoWidth(autoWidth);
+			signEntity.setShowTrainIcon(showTrainIcon);
 			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
 		}
 	}

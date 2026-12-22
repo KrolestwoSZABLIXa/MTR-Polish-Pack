@@ -17,12 +17,14 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 	private static final String KEY_MOUNT_TYPE = "mount_type";
 	private static final String KEY_BACKLIT = "backlit";
 	private static final String KEY_AUTO_WIDTH = "auto_width";
+	private static final String KEY_SHOW_TRAIN_ICON = "show_train_icon";
 
 	private String stationName = "Warszawa Centralna";
 	private int widthBlocks = 2;
 	private int mountType = MOUNT_SUSPENDED;
 	private boolean backlit = false;
 	private boolean autoWidth = true;
+	private boolean showTrainIcon = false;
 
 	public BlockEntityStationSign(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_STATION_SIGN.get(), pos, state);
@@ -36,6 +38,7 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 		mountType = compoundTag.contains(KEY_MOUNT_TYPE) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_MOUNT_TYPE))) : MOUNT_SUSPENDED;
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
 		autoWidth = !compoundTag.contains(KEY_AUTO_WIDTH) || compoundTag.getBoolean(KEY_AUTO_WIDTH);
+		showTrainIcon = compoundTag.contains(KEY_SHOW_TRAIN_ICON) && compoundTag.getBoolean(KEY_SHOW_TRAIN_ICON);
 	}
 
 	@Override
@@ -46,6 +49,7 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 		compoundTag.putInt(KEY_MOUNT_TYPE, mountType);
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
 		compoundTag.putBoolean(KEY_AUTO_WIDTH, autoWidth);
+		compoundTag.putBoolean(KEY_SHOW_TRAIN_ICON, showTrainIcon);
 	}
 
 	public String getStationName() {
@@ -93,6 +97,15 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 		markDirty2();
 	}
 
+	public boolean isShowTrainIcon() {
+		return showTrainIcon;
+	}
+
+	public void setShowTrainIcon(boolean showTrainIcon) {
+		this.showTrainIcon = showTrainIcon;
+		markDirty2();
+	}
+
 	/**
 	 * Computes consistent half-width (in blocks/meters) for both renderer and block hitbox.
 	 */
@@ -101,8 +114,15 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 			return (widthBlocks == 3) ? 2.00f : 1.50f;
 		}
 		final int len = Math.max(5, stationName.length());
-		// Authentic wide Tn30/Tn70 proportions with generous side margins (~0.195m per char + 0.85m margins)
-		final float half = (len * 0.195f + 0.85f) / 2.0f;
+		final float extraIcon = showTrainIcon ? 0.55f : 0.0f;
+		final float half = (len * 0.195f + 0.85f + extraIcon) / 2.0f;
 		return Math.max(1.25f, Math.min(2.85f, half));
+	}
+
+	/**
+	 * Exact CitySign-style post offset (guaranteed within Minecraft's [-16, 32] voxel hitbox range).
+	 */
+	public float computePostOffset() {
+		return Math.min(1.38f, Math.max(0.55f, computeHalfWidth() * 0.65f));
 	}
 }

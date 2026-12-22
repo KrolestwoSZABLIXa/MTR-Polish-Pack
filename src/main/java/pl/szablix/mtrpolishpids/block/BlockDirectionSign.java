@@ -39,7 +39,8 @@ public class BlockDirectionSign extends BlockExtension implements DirectionHelpe
 							sign.getMainText(),
 							sign.getSubText(),
 							sign.getMountType(),
-							sign.isBacklit()
+							sign.isBacklit(),
+							sign.isShowTrainIcon()
 					));
 				}
 			}
