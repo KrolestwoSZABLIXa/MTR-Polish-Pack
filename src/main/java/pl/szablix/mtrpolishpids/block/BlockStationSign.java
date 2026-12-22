@@ -34,7 +34,8 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 							signEntity.getStationName(),
 							signEntity.getWidthBlocks(),
 							signEntity.getMountType(),
-							signEntity.isBacklit()
+							signEntity.isBacklit(),
+							signEntity.isAutoWidth()
 					));
 				}
 			}
@@ -56,17 +57,26 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		int mountType = BlockEntityStationSign.MOUNT_SUSPENDED;
+		float halfW = 1.35f;
 		final BlockEntity entity = world.getBlockEntity(pos);
 		if (entity != null && entity.data instanceof BlockEntityStationSign) {
-			mountType = ((BlockEntityStationSign) entity.data).getMountType();
+			final BlockEntityStationSign sign = (BlockEntityStationSign) entity.data;
+			mountType = sign.getMountType();
+			halfW = sign.computeHalfWidth();
 		}
 
+		final double halfWPx = Math.min(24.0, Math.max(8.0, halfW * 16.0));
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
-			return IBlock.getVoxelShapeByDirection(0, 3, 0, 16, 13, 3, facing);
+			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 1.5, 0, 8.0 + halfWPx, 15.0, 2.5, facing);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
-			return IBlock.getVoxelShapeByDirection(0, 0, 6, 16, 16, 10, facing);
+			// Two outer posts only — completely open space underneath the board!
+			final double postPx = (halfW + 0.055f) * 16.0;
+			final VoxelShape leftPost = IBlock.getVoxelShapeByDirection(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
+			final VoxelShape rightPost = IBlock.getVoxelShapeByDirection(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
+			return VoxelShapes.union(leftPost, rightPost);
 		} else {
-			return IBlock.getVoxelShapeByDirection(0, 1, 6, 16, 16, 10, facing);
+			// Suspended board: covers panel & struts, open below
+			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 0, 7.0, 8.0 + halfWPx, 16, 9.0, facing);
 		}
 	}
 

@@ -168,6 +168,71 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 			}
 		}
 
+		// Special full-span Ipi-2 PNT board: [Left Track | Center Platform | Right Track]
+		if (mode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
+			final float halfW = 1.48f;
+			final float panelH = 0.62f;
+			final float coreHalfZ = 0.018f;
+			final float outerHalfZ = 0.032f;
+			final float yBot;
+			final float yTop;
+			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
+				// Freestanding on 2 RAL 7047 posts (2.40m clearance)
+				yBot = 2.40f;
+				yTop = yBot + panelH;
+			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
+				// Suspended from ceiling/canopy
+				yTop = 0.72f;
+				yBot = yTop - panelH;
+			} else {
+				// Mounted on top of a single central pole
+				yBot = 0.38f;
+				yTop = yBot + panelH;
+			}
+
+			graphicsHolder.push();
+			graphicsHolder.translate(0.5, 0, 0.5);
+			graphicsHolder.rotateYDegrees(-facing.asRotation());
+			graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(PKPRenderHelper.TEXTURE_WHITE));
+
+			// Blue-white-blue sandwich board
+			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, -outerHalfZ, halfW, yTop, -coreHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
+			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, -coreHalfZ, halfW, yTop, coreHalfZ, PKPRenderHelper.COLOR_RAL_9010_WHITE, light);
+			PKPRenderHelper.drawBox(graphicsHolder, -halfW, yBot, coreHalfZ, halfW, yTop, outerHalfZ, PKPRenderHelper.COLOR_RAL_5003_NAVY, light);
+
+			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
+				final float postHalf = 0.055f;
+				final float postX = halfW + postHalf;
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yTop + 0.02f, postHalf,
+						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yTop + 0.02f, postHalf,
+						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
+				final float strutX = halfW * 0.70f;
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, -strutX - 0.03f, yTop, -0.03f, -strutX + 0.03f, 1.0f, 0.03f,
+						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, strutX - 0.03f, yTop, -0.03f, strutX + 0.03f, 1.0f, 0.03f,
+						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+			} else if (showPole) {
+				// Mounted on top of central pole
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, -0.078f, 0.0f, -0.078f, 0.078f, yBot, 0.078f,
+						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+			}
+
+			final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getWidePntTexture(l2, l1, r2);
+			if (frontTex != null) {
+				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(frontTex.identifier));
+				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBot, halfW, yTop, outerHalfZ + 0.002f, 0xFFFFFFFF, light);
+			}
+			final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getWidePntTexture(r2, l1, l2);
+			if (backTex != null) {
+				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(backTex.identifier));
+				PKPRenderHelper.drawQuadBack(graphicsHolder, -halfW, yBot, halfW, yTop, -outerHalfZ - 0.002f, 0xFFFFFFFF, light);
+			}
+			graphicsHolder.pop();
+			return;
+		}
+
 		// Generous, properly scaled dimensions proportional to PIDS
 		final float wingW;
 		final float wingH;

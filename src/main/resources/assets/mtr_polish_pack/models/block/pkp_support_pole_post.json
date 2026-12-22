@@ -1,7 +1,7 @@
 {
 	"textures": {
-		"particle": "mtr_polish_pack:block/pkp_mount",
-		"pole": "mtr_polish_pack:block/pkp_mount"
+		"particle": "mtr_polish_pack:block/pkp_pole_ral7047",
+		"pole": "mtr_polish_pack:block/pkp_pole_ral7047"
 	},
 	"elements": [
 		{

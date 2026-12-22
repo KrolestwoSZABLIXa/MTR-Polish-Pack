@@ -16,11 +16,13 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 	private static final String KEY_WIDTH_BLOCKS = "width_blocks";
 	private static final String KEY_MOUNT_TYPE = "mount_type";
 	private static final String KEY_BACKLIT = "backlit";
+	private static final String KEY_AUTO_WIDTH = "auto_width";
 
 	private String stationName = "Warszawa Centralna";
 	private int widthBlocks = 2;
 	private int mountType = MOUNT_SUSPENDED;
 	private boolean backlit = false;
+	private boolean autoWidth = true;
 
 	public BlockEntityStationSign(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_STATION_SIGN.get(), pos, state);
@@ -33,6 +35,7 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 		widthBlocks = compoundTag.contains(KEY_WIDTH_BLOCKS) ? Math.max(2, Math.min(3, compoundTag.getInt(KEY_WIDTH_BLOCKS))) : 2;
 		mountType = compoundTag.contains(KEY_MOUNT_TYPE) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_MOUNT_TYPE))) : MOUNT_SUSPENDED;
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
+		autoWidth = !compoundTag.contains(KEY_AUTO_WIDTH) || compoundTag.getBoolean(KEY_AUTO_WIDTH);
 	}
 
 	@Override
@@ -42,6 +45,7 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 		compoundTag.putInt(KEY_WIDTH_BLOCKS, widthBlocks);
 		compoundTag.putInt(KEY_MOUNT_TYPE, mountType);
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
+		compoundTag.putBoolean(KEY_AUTO_WIDTH, autoWidth);
 	}
 
 	public String getStationName() {
@@ -78,5 +82,27 @@ public class BlockEntityStationSign extends BlockEntityExtension {
 	public void setBacklit(boolean backlit) {
 		this.backlit = backlit;
 		markDirty2();
+	}
+
+	public boolean isAutoWidth() {
+		return autoWidth;
+	}
+
+	public void setAutoWidth(boolean autoWidth) {
+		this.autoWidth = autoWidth;
+		markDirty2();
+	}
+
+	/**
+	 * Computes consistent half-width (in blocks/meters) for both renderer and block hitbox.
+	 */
+	public float computeHalfWidth() {
+		if (!autoWidth) {
+			return (widthBlocks == 3) ? 1.80f : 1.35f;
+		}
+		final int len = Math.max(4, stationName.length());
+		// ~0.135m per character + 0.55m side margins, clamped to [1.10m, 2.50m] half-width
+		final float half = (len * 0.135f + 0.70f) / 2.0f;
+		return Math.max(1.10f, Math.min(2.50f, half));
 	}
 }
