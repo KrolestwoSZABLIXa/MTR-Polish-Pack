@@ -204,10 +204,10 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
 				final float postHalf = 0.055f;
-				final float postX = halfW + postHalf;
-				PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yTop + 0.02f, postHalf,
+				final float postX = 1.05f;
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yBot + 0.02f, postHalf,
 						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
-				PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yTop + 0.02f, postHalf,
+				PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yBot + 0.02f, postHalf,
 						PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
 				final float strutX = halfW * 0.70f;

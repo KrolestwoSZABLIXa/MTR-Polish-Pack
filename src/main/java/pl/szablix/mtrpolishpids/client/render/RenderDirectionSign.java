@@ -52,8 +52,9 @@ public class RenderDirectionSign extends BlockEntityRenderer<BlockEntityDirectio
 		final String subText = entity.getSubText();
 		final int mountType = entity.getMountType();
 		final boolean backlit = entity.isBacklit();
+		final boolean showTrainIcon = entity.isShowTrainIcon();
 
-		final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getDirectionSignTexture(preset, arrowDir, mainText, subText);
+		final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getDirectionSignTexture(preset, arrowDir, mainText, subText, showTrainIcon);
 		if (frontTex == null) {
 			return;
 		}
@@ -106,7 +107,7 @@ public class RenderDirectionSign extends BlockEntityRenderer<BlockEntityDirectio
 		PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBottom, halfW, yTop, zCenter + outerHalfZ + 0.002f, 0xFFFFFFFF, faceLight);
 
 		if (mountType == BlockEntityDirectionSign.MOUNT_SUSPENDED) {
-			final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getDirectionSignTexture(preset, mirrorArrow(arrowDir), mainText, subText);
+			final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getDirectionSignTexture(preset, mirrorArrow(arrowDir), mainText, subText, showTrainIcon);
 			if (backTex != null) {
 				if (backlit) {
 					graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(backTex.identifier));

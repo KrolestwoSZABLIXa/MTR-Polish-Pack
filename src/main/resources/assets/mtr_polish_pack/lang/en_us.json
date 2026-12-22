@@ -18,6 +18,8 @@
 	"item.mtr_polish_pack.pkp_pids_crossbar": "PKP Overhead PIDS Crossbar (RAL 7047)",
 	"block.mtr_polish_pack.pkp_direction_sign": "PKP Directional / Platform Entrance Sign (Ipi-2)",
 	"item.mtr_polish_pack.pkp_direction_sign": "PKP Directional / Platform Entrance Sign (Ipi-2)",
+	"block.mtr_polish_pack.pkp_direction_tk": "PKP Train Direction Board - TK (Ipi-2)",
+	"item.mtr_polish_pack.pkp_direction_tk": "PKP Train Direction Board - TK (Ipi-2)",
 	"message.mtr_polish_pack.clock_right": "\u00a7b[PKP PIDS]\u00a7r Clock orientation: \u00a7eRight side\u00a7r (towards track)",
 	"message.mtr_polish_pack.clock_left": "\u00a7b[PKP PIDS]\u00a7r Clock orientation: \u00a7eLeft side\u00a7r (towards track)",
 	"message.mtr_polish_pack.city_sign_e17a": "\u00a7b[MTR Polish Pack]\u00a7r Set: \u00a7aSign E-17a (Town Entrance)\u00a7r: %s",
@@ -97,5 +99,10 @@
 	"gui.mtr_polish_pack.dir_main_platform": "Platform number (e.g. 1 or 1, 2):",
 	"gui.mtr_polish_pack.dir_main_custom": "Polish text:",
 	"gui.mtr_polish_pack.dir_sub_exit": "Optional white footer (e.g. Street name):",
-	"gui.mtr_polish_pack.dir_sub_custom": "English subtitle (italic):"
+	"gui.mtr_polish_pack.dir_sub_custom": "English subtitle (italic):",
+	"gui.mtr_polish_pack.show_train_icon": "PKP train pictogram",
+	"gui.mtr_polish_pack.tk_title": "PKP Train Direction Board TK Settings (Ipi-2)",
+	"gui.mtr_polish_pack.tk_fetch_mtr": "Auto-detect directions from MTR",
+	"gui.mtr_polish_pack.tk_left_cities": "Left direction (←):",
+	"gui.mtr_polish_pack.tk_right_cities": "Right direction (→):"
 }

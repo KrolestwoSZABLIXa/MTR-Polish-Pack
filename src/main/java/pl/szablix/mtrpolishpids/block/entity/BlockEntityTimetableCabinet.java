@@ -25,6 +25,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private static final String KEY_PLATFORM_FILTER = "platform_filter";
 	private static final String KEY_ROUTE_FILTER = "route_filter";
 	private static final String KEY_BACKLIT = "backlit";
+	private static final String KEY_SHOW_TRAIN_ICON = "show_train_icon";
 
 	private String stationName = "Bydgoszcz Wsch\u00f3d";
 	private String logoText = "";
@@ -36,6 +37,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private String platformFilter = "";
 	private String routeFilter = "";
 	private boolean backlit = false;
+	private boolean showTrainIcon = false;
 
 	public BlockEntityTimetableCabinet(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_TIMETABLE_CABINET.get(), pos, state);
@@ -54,6 +56,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		platformFilter = compoundTag.contains(KEY_PLATFORM_FILTER) ? compoundTag.getString(KEY_PLATFORM_FILTER) : "";
 		routeFilter = compoundTag.contains(KEY_ROUTE_FILTER) ? compoundTag.getString(KEY_ROUTE_FILTER) : "";
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
+		showTrainIcon = compoundTag.contains(KEY_SHOW_TRAIN_ICON) && compoundTag.getBoolean(KEY_SHOW_TRAIN_ICON);
 	}
 
 	@Override
@@ -69,6 +72,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		compoundTag.putString(KEY_PLATFORM_FILTER, platformFilter);
 		compoundTag.putString(KEY_ROUTE_FILTER, routeFilter);
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
+		compoundTag.putBoolean(KEY_SHOW_TRAIN_ICON, showTrainIcon);
 	}
 
 	public String getStationName() {
@@ -158,6 +162,15 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 
 	public void setBacklit(boolean backlit) {
 		this.backlit = backlit;
+		markDirty2();
+	}
+
+	public boolean isShowTrainIcon() {
+		return showTrainIcon;
+	}
+
+	public void setShowTrainIcon(boolean showTrainIcon) {
+		this.showTrainIcon = showTrainIcon;
 		markDirty2();
 	}
 }

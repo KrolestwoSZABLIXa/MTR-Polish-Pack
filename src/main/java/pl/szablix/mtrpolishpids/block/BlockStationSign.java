@@ -35,7 +35,8 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 							signEntity.getWidthBlocks(),
 							signEntity.getMountType(),
 							signEntity.isBacklit(),
-							signEntity.isAutoWidth()
+							signEntity.isAutoWidth(),
+							signEntity.isShowTrainIcon()
 					));
 				}
 			}
@@ -57,19 +58,22 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		int mountType = BlockEntityStationSign.MOUNT_SUSPENDED;
-		float halfW = 1.35f;
+		float postOffset = 0.95f;
 		final BlockEntity entity = world.getBlockEntity(pos);
 		if (entity != null && entity.data instanceof BlockEntityStationSign) {
 			final BlockEntityStationSign sign = (BlockEntityStationSign) entity.data;
 			mountType = sign.getMountType();
-			halfW = sign.computeHalfWidth();
+			postOffset = sign.computePostOffset();
 		}
 
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
 			return IBlock.getVoxelShapeByDirection(0, 2.5, 13.5, 16, 13.5, 16.0, facing);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
-			// Selectable outline inside block bounds (never empty!), while collision is empty so players can walk underneath
-			return IBlock.getVoxelShapeByDirection(0, 0, 7.2, 16, 16, 8.8, facing);
+			// Exact CitySign-style 2-post hitbox: solid & clickable ONLY on the 2 posts, 100% open in the middle!
+			final double offsetPx = postOffset * 16.0;
+			final VoxelShape post1 = IBlock.getVoxelShapeByDirection(8.0 - offsetPx - 1.0, 0, 6.5, 8.0 - offsetPx + 1.0, 16, 9.5, facing);
+			final VoxelShape post2 = IBlock.getVoxelShapeByDirection(8.0 + offsetPx - 1.0, 0, 6.5, 8.0 + offsetPx + 1.0, 16, 9.5, facing);
+			return VoxelShapes.union(post1, post2);
 		} else {
 			return IBlock.getVoxelShapeByDirection(0, 1.2, 7.2, 16, 16.0, 8.8, facing);
 		}
@@ -77,12 +81,6 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		final BlockEntity entity = world.getBlockEntity(pos);
-		if (entity != null && entity.data instanceof BlockEntityStationSign) {
-			if (((BlockEntityStationSign) entity.data).getMountType() == BlockEntityStationSign.MOUNT_FREESTANDING) {
-				return VoxelShapes.empty();
-			}
-		}
 		return getOutlineShape2(state, world, pos, context);
 	}
 
