@@ -159,6 +159,31 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 	}
 
 	/**
+	 * Finds the single closest MTR platform on ANY side (used by wall-mounted platform signs).
+	 */
+	public static String[] detectSingleNearestPlatform(BlockPos pos) {
+		Platform best = null;
+		double bestDist = Double.MAX_VALUE;
+		try {
+			for (Platform p : getStationPlatforms(pos)) {
+				if (p == null) {
+					continue;
+				}
+				final double[] closest = closestPointOnPlatform(p, pos);
+				if (Math.abs(closest[1] - pos.getY()) > 12.0) {
+					continue;
+				}
+				if (closest[3] <= 36.0 * 36.0 && closest[3] < bestDist) {
+					bestDist = closest[3];
+					best = p;
+				}
+			}
+		} catch (Throwable ignored) {
+		}
+		return best != null ? parsePlatformTrackSector(best.getName()) : null;
+	}
+
+	/**
 	 * Finds nearest left and right MTR platforms relative to sign facing using exact segment distance.
 	 * Returns [leftParsed, rightParsed], each being [platform, track, sector] or null if none found.
 	 */
@@ -262,18 +287,28 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 				r3 = mapped[2];
 			}
 		} else if (entity.isAutoMtr()) {
-			final String[][] detected = detectNearestPlatforms(blockPos, facing);
-			if (detected[0] != null) {
-				final String[] mapped = mapParsedToMode(mode, detected[0]);
-				l1 = mapped[0];
-				l2 = mapped[1];
-				l3 = mapped[2];
-			}
-			if (detected[1] != null) {
-				final String[] mapped = mapParsedToMode(mode, detected[1]);
-				r1 = mapped[0];
-				r2 = mapped[1];
-				r3 = mapped[2];
+			if (isWall) {
+				final String[] nearest = detectSingleNearestPlatform(blockPos);
+				if (nearest != null) {
+					final String[] mapped = mapParsedToMode(mode, nearest);
+					l1 = mapped[0];
+					l2 = mapped[1];
+					l3 = mapped[2];
+				}
+			} else {
+				final String[][] detected = detectNearestPlatforms(blockPos, facing);
+				if (detected[0] != null) {
+					final String[] mapped = mapParsedToMode(mode, detected[0]);
+					l1 = mapped[0];
+					l2 = mapped[1];
+					l3 = mapped[2];
+				}
+				if (detected[1] != null) {
+					final String[] mapped = mapParsedToMode(mode, detected[1]);
+					r1 = mapped[0];
+					r2 = mapped[1];
+					r3 = mapped[2];
+				}
 			}
 		}
 
@@ -390,7 +425,8 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 			PKPRenderHelper.drawBox(graphicsHolder, -halfW * 0.65f - 0.025f, yBottom + 0.06f, -0.50f, -halfW * 0.65f + 0.025f, yTop - 0.06f, zCenter - panelHalfThick, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 			PKPRenderHelper.drawBox(graphicsHolder, halfW * 0.65f - 0.025f, yBottom + 0.06f, -0.50f, halfW * 0.65f + 0.025f, yTop - 0.06f, zCenter - panelHalfThick, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 
-			final PKPIpi2TextureManager.DynamicIpi2Texture wallTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, true);
+			// For wall-mounted sign, showPole toggles numbers on the right side (false = left, true = right)
+			final PKPIpi2TextureManager.DynamicIpi2Texture wallTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, !showPole);
 			if (wallTex != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(wallTex.identifier) : MoreRenderLayers.getExterior(wallTex.identifier));
 				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBottom, halfW, yTop, zCenter + panelHalfThick + 0.002f, 0xFFFFFFFF, faceLight);

@@ -7,6 +7,7 @@ import org.mtr.mapping.holder.BlockPos;
 import org.mtr.mapping.holder.ClickableWidget;
 import org.mtr.mapping.holder.MinecraftClient;
 import org.mtr.mapping.holder.MutableText;
+import org.mtr.mapping.holder.Screen;
 import org.mtr.mapping.holder.Text;
 import org.mtr.mapping.mapper.ButtonWidgetExtension;
 import org.mtr.mapping.mapper.CheckboxWidgetExtension;
@@ -118,19 +119,20 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 			updateMapButtonVisibility();
 		});
 		buttonRouteMapPlatform = new ButtonWidgetExtension(0, 0, 0, 20, getRouteMapPlatformLabel(), button -> {
-			if (stationPlatforms.isEmpty()) {
-				this.routeMapPlatformIndex = -1;
-				this.routeMapPlatformId = 0L;
-			} else {
-				this.routeMapPlatformIndex++;
-				if (this.routeMapPlatformIndex >= stationPlatforms.size()) {
-					this.routeMapPlatformIndex = -1;
-					this.routeMapPlatformId = 0L;
-				} else {
-					this.routeMapPlatformId = stationPlatforms.get(this.routeMapPlatformIndex).getId();
-				}
-			}
-			this.buttonRouteMapPlatform.setMessage2(Text.cast(getRouteMapPlatformLabel()));
+			// Preserve current text fields before opening picker
+			this.stationName = fieldStationName.getText2();
+			this.platformFilter = fieldPlatformFilter.getText2();
+			this.routeFilter = fieldRouteFilter.getText2();
+			MinecraftClient.getInstance().openScreen(new Screen(new PlatformPickerScreen(
+					this,
+					stationPlatforms,
+					this.routeMapPlatformId,
+					"gui.mtr_polish_pack.route_map_platform_auto",
+					picked -> {
+						this.routeMapPlatformId = picked == null ? 0L : picked.getId();
+						this.routeMapPlatformIndex = picked == null ? -1 : stationPlatforms.indexOf(picked);
+					}
+			)));
 		});
 
 		checkboxTwoSided = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), twoSided, checked -> {

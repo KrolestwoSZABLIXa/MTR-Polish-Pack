@@ -204,7 +204,8 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 		final float headerH = h * 0.16f;
 		final float ySplit = yTop - headerH;
 		final float headerAspect = Math.max(1.0f, w / Math.max(0.05f, headerH));
-		final float mapAspect = Math.max(0.3f, w / Math.max(0.05f, ySplit - yBot));
+		// MTR's vertical route map texture is generated rotated 90° (width = vertical span, height = horizontal span)
+		final float mapAspect = Math.max(0.5f, (ySplit - yBot) / Math.max(0.05f, w));
 
 		try {
 			final DynamicTextureCache.DynamicResource headerRes = DynamicTextureCache.instance.getDirectionArrow(
@@ -225,9 +226,24 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 			if (mapRes != null && mapRes.identifier != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(mapRes.identifier) : MoreRenderLayers.getExterior(mapRes.identifier));
 				if (front) {
-					PKPRenderHelper.drawQuadFront(graphicsHolder, x1, yBot, x2, ySplit, z, 0xFFFFFFFF, posterLight);
+					// Rotate quad UVs 90° CW so colored route lines point UP and grey previous stops point DOWN (like mtr:route_sign_wall)
+					graphicsHolder.drawTextureInWorld(
+							x2, yBot, z,
+							x2, yTop, z,
+							x1, yTop, z,
+							x1, yBot, z,
+							1f, 1f, 0f, 0f,
+							Direction.SOUTH, 0xFFFFFFFF, posterLight
+					);
 				} else {
-					PKPRenderHelper.drawQuadBack(graphicsHolder, x1, yBot, x2, ySplit, z, 0xFFFFFFFF, posterLight);
+					graphicsHolder.drawTextureInWorld(
+							x1, yBot, z,
+							x1, yTop, z,
+							x2, yTop, z,
+							x2, yBot, z,
+							1f, 1f, 0f, 0f,
+							Direction.NORTH, 0xFFFFFFFF, posterLight
+					);
 				}
 			}
 		} catch (Throwable ignored) {

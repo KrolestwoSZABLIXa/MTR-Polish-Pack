@@ -7,6 +7,7 @@ import org.mtr.mapping.holder.BlockState;
 import org.mtr.mapping.holder.ClickableWidget;
 import org.mtr.mapping.holder.Direction;
 import org.mtr.mapping.holder.MinecraftClient;
+import org.mtr.mapping.holder.Screen;
 import org.mtr.mapping.holder.Text;
 import org.mtr.mapping.mapper.ButtonWidgetExtension;
 import org.mtr.mapping.mapper.CheckboxWidgetExtension;
@@ -106,36 +107,61 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 			updateVisibility();
 		});
 		buttonSelectPlatform = new ButtonWidgetExtension(0, 0, 0, 20, getSelectedPlatformLabel(), button -> {
-			if (stationPlatforms.isEmpty()) {
-				this.selectedPlatformIndex = -1;
-				this.selectedPlatformId = 0L;
-			} else {
-				this.selectedPlatformIndex++;
-				if (this.selectedPlatformIndex >= stationPlatforms.size()) {
-					this.selectedPlatformIndex = -1;
-					this.selectedPlatformId = 0L;
-				} else {
-					this.selectedPlatformId = stationPlatforms.get(this.selectedPlatformIndex).getId();
-					applySelectedPlatformToFields();
-				}
-			}
-			this.buttonSelectPlatform.setMessage2(Text.cast(getSelectedPlatformLabel()));
+			// Preserve manual field edits before opening picker
+			this.leftTop = fieldLeftTop.getText2();
+			this.leftMid = fieldLeftMid.getText2();
+			this.leftBottom = fieldLeftBottom.getText2();
+			this.rightTop = fieldRightTop.getText2();
+			this.rightMid = fieldRightMid.getText2();
+			this.rightBottom = fieldRightBottom.getText2();
+			MinecraftClient.getInstance().openScreen(new Screen(new PlatformPickerScreen(
+					this,
+					stationPlatforms,
+					this.selectedPlatformId,
+					"gui.mtr_polish_pack.mtr_platform_none",
+					picked -> {
+						if (picked == null) {
+							this.selectedPlatformIndex = -1;
+							this.selectedPlatformId = 0L;
+						} else {
+							this.selectedPlatformId = picked.getId();
+							this.selectedPlatformIndex = stationPlatforms.indexOf(picked);
+							final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, RenderPlatformSign.parsePlatformTrackSector(picked.getName()));
+							this.leftTop = m[0];
+							this.leftMid = m[1];
+							this.leftBottom = m[2];
+							this.rightTop = m[0];
+							this.rightMid = m[1];
+							this.rightBottom = m[2];
+						}
+					}
+			)));
 		});
 		buttonFetchMtr = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.fetch_mtr_tracks"), button -> {
-			final BlockState state = MinecraftClient.getInstance().getWorldMapped().getBlockState(blockPos);
-			final Direction facing = IBlock.getStatePropertySafe(state, DirectionHelper.FACING);
-			final String[][] detected = RenderPlatformSign.detectNearestPlatforms(blockPos, facing);
-			if (detected[0] != null) {
-				final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, detected[0]);
-				fieldLeftTop.setText2(m[0]);
-				fieldLeftMid.setText2(m[1]);
-				fieldLeftBottom.setText2(m[2]);
-			}
-			if (detected[1] != null) {
-				final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, detected[1]);
-				fieldRightTop.setText2(m[0]);
-				fieldRightMid.setText2(m[1]);
-				fieldRightBottom.setText2(m[2]);
+			if (this.wingsMode == BlockEntityPlatformSign.WINGS_WALL) {
+				final String[] nearest = RenderPlatformSign.detectSingleNearestPlatform(blockPos);
+				if (nearest != null) {
+					final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, nearest);
+					fieldLeftTop.setText2(m[0]);
+					fieldLeftMid.setText2(m[1]);
+					fieldLeftBottom.setText2(m[2]);
+				}
+			} else {
+				final BlockState state = MinecraftClient.getInstance().getWorldMapped().getBlockState(blockPos);
+				final Direction facing = IBlock.getStatePropertySafe(state, DirectionHelper.FACING);
+				final String[][] detected = RenderPlatformSign.detectNearestPlatforms(blockPos, facing);
+				if (detected[0] != null) {
+					final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, detected[0]);
+					fieldLeftTop.setText2(m[0]);
+					fieldLeftMid.setText2(m[1]);
+					fieldLeftBottom.setText2(m[2]);
+				}
+				if (detected[1] != null) {
+					final String[] m = RenderPlatformSign.mapParsedToMode(this.signMode, detected[1]);
+					fieldRightTop.setText2(m[0]);
+					fieldRightMid.setText2(m[1]);
+					fieldRightBottom.setText2(m[2]);
+				}
 			}
 		});
 
@@ -248,7 +274,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 
 	private boolean isPoleToggleRelevant() {
 		if (wingsMode == BlockEntityPlatformSign.WINGS_WALL) {
-			return false;
+			return signMode != BlockEntityPlatformSign.MODE_WIDE_PNT;
 		}
 		if (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
 			return wingsMode == BlockEntityPlatformSign.WINGS_RIGHT;
@@ -412,7 +438,10 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		}
 
 		if (isPoleToggleRelevant()) {
-			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.show_pole"), centerX - 112, centerY + 48, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+			final String poleOrFlipKey = (wingsMode == BlockEntityPlatformSign.WINGS_WALL)
+					? "gui.mtr_polish_pack.wall_numbers_right"
+					: "gui.mtr_polish_pack.show_pole";
+			graphicsHolder.drawText(TextHelper.translatable(poleOrFlipKey), centerX - 112, centerY + 48, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
 		}
 		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.auto_mtr_tracks"), centerX + 38, centerY + 48, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
 		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.backlit_option"), centerX - 112, centerY + 72, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
