@@ -102,7 +102,6 @@
 	"gui.mtr_polish_pack.dir_sub_custom": "English subtitle (italic):",
 	"gui.mtr_polish_pack.show_train_icon": "PKP train pictogram",
 	"gui.mtr_polish_pack.tk_title": "PKP Train Direction Board TK Settings (Ipi-2)",
-	"gui.mtr_polish_pack.tk_fetch_mtr": "Auto-detect directions from MTR",
-	"gui.mtr_polish_pack.tk_left_cities": "Left direction (←):",
-	"gui.mtr_polish_pack.tk_right_cities": "Right direction (→):"
+	"gui.mtr_polish_pack.tk_left_cities": "Left side (←)",
+	"gui.mtr_polish_pack.tk_right_cities": "Right side (→)"
 }
