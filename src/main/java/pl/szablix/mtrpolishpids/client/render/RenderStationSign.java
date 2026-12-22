@@ -41,7 +41,7 @@ public class RenderStationSign extends BlockEntityRenderer<BlockEntityStationSig
 		final boolean autoWidth = entity.isAutoWidth();
 
 		final float halfW = entity.computeHalfWidth();
-		final float panelH = 0.62f;
+		final float panelH = 0.68f;
 
 		final PKPIpi2TextureManager.DynamicIpi2Texture tex = PKPIpi2TextureManager.getStationSignTexture(stationName, widthBlocks, autoWidth, halfW * 2.0f, panelH);
 		if (tex == null) {

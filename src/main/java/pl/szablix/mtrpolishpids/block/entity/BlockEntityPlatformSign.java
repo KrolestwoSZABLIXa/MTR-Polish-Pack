@@ -30,6 +30,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	private static final String KEY_RIGHT_BOTTOM = "right_bottom";
 	private static final String KEY_SHOW_POLE = "show_pole";
 	private static final String KEY_AUTO_MTR = "auto_mtr";
+	private static final String KEY_BACKLIT = "backlit";
 
 	private int signMode = MODE_PLATFORM_TRACK;
 	private int wingsMode = WINGS_BOTH;
@@ -41,6 +42,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	private String rightBottom = "A";
 	private boolean showPole = true;
 	private boolean autoMtr = false;
+	private boolean backlit = false;
 
 	public BlockEntityPlatformSign(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_PLATFORM_SIGN.get(), pos, state);
@@ -59,6 +61,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		rightBottom = compoundTag.contains(KEY_RIGHT_BOTTOM) ? compoundTag.getString(KEY_RIGHT_BOTTOM) : "A";
 		showPole = !compoundTag.contains(KEY_SHOW_POLE) || compoundTag.getBoolean(KEY_SHOW_POLE);
 		autoMtr = compoundTag.contains(KEY_AUTO_MTR) && compoundTag.getBoolean(KEY_AUTO_MTR);
+		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
 	}
 
 	@Override
@@ -74,6 +77,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 		compoundTag.putString(KEY_RIGHT_BOTTOM, rightBottom);
 		compoundTag.putBoolean(KEY_SHOW_POLE, showPole);
 		compoundTag.putBoolean(KEY_AUTO_MTR, autoMtr);
+		compoundTag.putBoolean(KEY_BACKLIT, backlit);
 	}
 
 	public int getSignMode() {
@@ -163,6 +167,15 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 
 	public void setAutoMtr(boolean autoMtr) {
 		this.autoMtr = autoMtr;
+		markDirty2();
+	}
+
+	public boolean isBacklit() {
+		return backlit;
+	}
+
+	public void setBacklit(boolean backlit) {
+		this.backlit = backlit;
 		markDirty2();
 	}
 }

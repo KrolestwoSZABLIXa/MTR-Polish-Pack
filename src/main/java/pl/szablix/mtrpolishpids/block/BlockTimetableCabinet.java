@@ -55,7 +55,8 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 							cab.isTwoSided(),
 							cab.getPanelCount(),
 							cab.getPlatformFilter(),
-							cab.getRouteFilter()
+							cab.getRouteFilter(),
+							cab.isBacklit()
 					));
 				}
 			}
@@ -123,10 +124,10 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 		if (entity != null && entity.data instanceof BlockEntityTimetableCabinet) {
 			panels = ((BlockEntityTimetableCabinet) entity.data).getPanelCount();
 		}
-		final double halfSpanPx = (0.92 * panels / 2.0) * 16.0;
+		final double halfSpanPx = Math.min(8.0, (0.92 * panels / 2.0) * 16.0);
 		final double postWPx = 0.07 * 16.0;
-		final double outerLeft = 8.0 - halfSpanPx - postWPx;
-		final double outerRight = 8.0 + halfSpanPx + postWPx;
+		final double outerLeft = Math.max(0.0, 8.0 - halfSpanPx - postWPx);
+		final double outerRight = Math.min(16.0, 8.0 + halfSpanPx + postWPx);
 
 		switch (third) {
 			case UPPER:

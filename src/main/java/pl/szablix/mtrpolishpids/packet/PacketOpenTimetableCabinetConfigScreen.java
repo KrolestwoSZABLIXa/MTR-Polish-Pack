@@ -18,6 +18,7 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 	private final int panelCount;
 	private final String platformFilter;
 	private final String routeFilter;
+	private final boolean backlit;
 
 	public PacketOpenTimetableCabinetConfigScreen(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -30,9 +31,10 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 		this.panelCount = receiver.readInt();
 		this.platformFilter = receiver.readString();
 		this.routeFilter = receiver.readString();
+		this.backlit = receiver.readBoolean();
 	}
 
-	public PacketOpenTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
+	public PacketOpenTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.logoText = logoText;
@@ -43,6 +45,7 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 		this.panelCount = panelCount;
 		this.platformFilter = platformFilter;
 		this.routeFilter = routeFilter;
+		this.backlit = backlit;
 	}
 
 	@Override
@@ -57,10 +60,11 @@ public class PacketOpenTimetableCabinetConfigScreen extends PacketHandler {
 		sender.writeInt(panelCount);
 		sender.writeString(platformFilter);
 		sender.writeString(routeFilter);
+		sender.writeBoolean(backlit);
 	}
 
 	@Override
 	public void runClient() {
-		PKPClientPacketHelper.openTimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter);
+		PKPClientPacketHelper.openTimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter, backlit);
 	}
 }

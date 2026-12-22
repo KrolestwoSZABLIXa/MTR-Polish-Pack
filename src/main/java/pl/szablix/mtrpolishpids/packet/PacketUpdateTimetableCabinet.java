@@ -23,6 +23,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 	private final int panelCount;
 	private final String platformFilter;
 	private final String routeFilter;
+	private final boolean backlit;
 
 	public PacketUpdateTimetableCabinet(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -35,9 +36,10 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		this.panelCount = receiver.readInt();
 		this.platformFilter = receiver.readString();
 		this.routeFilter = receiver.readString();
+		this.backlit = receiver.readBoolean();
 	}
 
-	public PacketUpdateTimetableCabinet(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
+	public PacketUpdateTimetableCabinet(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.logoText = logoText;
@@ -48,6 +50,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		this.panelCount = panelCount;
 		this.platformFilter = platformFilter;
 		this.routeFilter = routeFilter;
+		this.backlit = backlit;
 	}
 
 	@Override
@@ -62,6 +65,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		sender.writeInt(panelCount);
 		sender.writeString(platformFilter);
 		sender.writeString(routeFilter);
+		sender.writeBoolean(backlit);
 	}
 
 	@Override
@@ -82,6 +86,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 			cab.setPanelCount(panelCount);
 			cab.setPlatformFilter(platformFilter);
 			cab.setRouteFilter(routeFilter);
+			cab.setBacklit(backlit);
 			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
 			world.updateListeners(blockPos.up(), world.getBlockState(blockPos.up()), world.getBlockState(blockPos.up()), 3);
 			world.updateListeners(blockPos.up(2), world.getBlockState(blockPos.up(2)), world.getBlockState(blockPos.up(2)), 3);

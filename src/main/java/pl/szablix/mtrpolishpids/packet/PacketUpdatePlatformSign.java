@@ -24,6 +24,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 	private final String rightBottom;
 	private final boolean showPole;
 	private final boolean autoMtr;
+	private final boolean backlit;
 
 	public PacketUpdatePlatformSign(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -37,9 +38,10 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 		this.rightBottom = receiver.readString();
 		this.showPole = receiver.readBoolean();
 		this.autoMtr = receiver.readBoolean();
+		this.backlit = receiver.readBoolean();
 	}
 
-	public PacketUpdatePlatformSign(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
+	public PacketUpdatePlatformSign(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr, boolean backlit) {
 		this.blockPos = blockPos;
 		this.signMode = signMode;
 		this.wingsMode = wingsMode;
@@ -51,6 +53,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 		this.rightBottom = rightBottom;
 		this.showPole = showPole;
 		this.autoMtr = autoMtr;
+		this.backlit = backlit;
 	}
 
 	@Override
@@ -66,6 +69,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 		sender.writeString(rightBottom);
 		sender.writeBoolean(showPole);
 		sender.writeBoolean(autoMtr);
+		sender.writeBoolean(backlit);
 	}
 
 	@Override
@@ -87,6 +91,7 @@ public class PacketUpdatePlatformSign extends PacketHandler {
 			signEntity.setRightBottom(rightBottom);
 			signEntity.setShowPole(showPole);
 			signEntity.setAutoMtr(autoMtr);
+			signEntity.setBacklit(backlit);
 			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
 		}
 	}
