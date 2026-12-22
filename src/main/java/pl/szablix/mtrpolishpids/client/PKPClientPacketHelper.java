@@ -4,6 +4,7 @@ import org.mtr.mapping.holder.BlockPos;
 import org.mtr.mapping.holder.MinecraftClient;
 import org.mtr.mapping.holder.Screen;
 import pl.szablix.mtrpolishpids.client.screen.CitySignConfigScreen;
+import pl.szablix.mtrpolishpids.client.screen.DirectionSignConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.PKPPIDSConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.PlatformSignConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.StationSignConfigScreen;
@@ -22,8 +23,8 @@ public final class PKPClientPacketHelper {
 		MinecraftClient.getInstance().openScreen(new Screen(new CitySignConfigScreen(blockPos, cityName, endOfTown, twoSided, cityNameBack, endOfTownBack)));
 	}
 
-	public static void openStationSignConfigScreen(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit) {
-		MinecraftClient.getInstance().openScreen(new Screen(new StationSignConfigScreen(blockPos, stationName, widthBlocks, mountType, backlit)));
+	public static void openStationSignConfigScreen(BlockPos blockPos, String stationName, int widthBlocks, int mountType, boolean backlit, boolean autoWidth) {
+		MinecraftClient.getInstance().openScreen(new Screen(new StationSignConfigScreen(blockPos, stationName, widthBlocks, mountType, backlit, autoWidth)));
 	}
 
 	public static void openPlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
@@ -32,5 +33,9 @@ public final class PKPClientPacketHelper {
 
 	public static void openTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter) {
 		MinecraftClient.getInstance().openScreen(new Screen(new TimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter)));
+	}
+
+	public static void openDirectionSignConfigScreen(BlockPos blockPos, int preset, int arrowDir, String mainText, String subText, int mountType, boolean backlit) {
+		MinecraftClient.getInstance().openScreen(new Screen(new DirectionSignConfigScreen(blockPos, preset, arrowDir, mainText, subText, mountType, backlit)));
 	}
 }

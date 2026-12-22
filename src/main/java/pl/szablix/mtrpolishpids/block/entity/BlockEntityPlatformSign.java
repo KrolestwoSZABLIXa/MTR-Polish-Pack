@@ -14,6 +14,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	public static final int MODE_PLATFORM_ONLY = 3;         // 1 row: peron
 	public static final int MODE_TRACK_ONLY = 4;            // 1 row: tor
 	public static final int MODE_SECTOR_ONLY = 5;           // 1 row: sektor
+	public static final int MODE_WIDE_PNT = 6;              // Full-span Ipi-2 PNT: Tor | Peron | Tor
 
 	public static final int WINGS_BOTH = 0;
 	public static final int WINGS_LEFT = 1;
@@ -48,7 +49,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	@Override
 	public void readCompoundTag(CompoundTag compoundTag) {
 		super.readCompoundTag(compoundTag);
-		signMode = compoundTag.contains(KEY_MODE) ? Math.max(0, Math.min(5, compoundTag.getInt(KEY_MODE))) : MODE_PLATFORM_TRACK;
+		signMode = compoundTag.contains(KEY_MODE) ? Math.max(0, Math.min(6, compoundTag.getInt(KEY_MODE))) : MODE_PLATFORM_TRACK;
 		wingsMode = compoundTag.contains(KEY_WINGS) ? Math.max(0, Math.min(2, compoundTag.getInt(KEY_WINGS))) : WINGS_BOTH;
 		leftTop = compoundTag.contains(KEY_LEFT_TOP) ? compoundTag.getString(KEY_LEFT_TOP) : "2";
 		leftMid = compoundTag.contains(KEY_LEFT_MID) ? compoundTag.getString(KEY_LEFT_MID) : "1";
@@ -80,7 +81,7 @@ public class BlockEntityPlatformSign extends BlockEntityExtension {
 	}
 
 	public void setSignMode(int signMode) {
-		this.signMode = Math.max(0, Math.min(5, signMode));
+		this.signMode = Math.max(0, Math.min(6, signMode));
 		markDirty2();
 	}
 

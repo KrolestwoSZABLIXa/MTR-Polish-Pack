@@ -117,20 +117,18 @@ public final class PKPIpi2TextureManager {
 	// 1. Station Name Board (Tn30 / Tn70 - edge-to-edge navy, no front border)
 	// =========================================================================
 
-	public static DynamicIpi2Texture getStationSignTexture(String rawName, int widthBlocks) {
+	public static DynamicIpi2Texture getStationSignTexture(String rawName, int widthBlocks, boolean autoWidth, float worldW, float worldH) {
 		final String name = (rawName == null || rawName.trim().isEmpty()) ? "Warszawa Centralna" : rawName.trim();
 		final int clampedBlocks = Math.max(2, Math.min(3, widthBlocks));
-		final String key = "station_v2_" + clampedBlocks + "_" + name;
+		final int h = 340;
+		final int w = Math.max(640, Math.min(1800, Math.round(h * (worldW / Math.max(0.2f, worldH)))));
+		final String key = "station_v3_" + clampedBlocks + "_" + autoWidth + "_" + w + "_" + name;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
 			existing.touch();
 			return existing;
 		}
-
-		// High-res aspect matching 2-block (3.3:1) and 3-block (4.0:1)
-		final int h = 320;
-		final int w = clampedBlocks == 3 ? 1280 : 1056;
 
 		final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
 		final Graphics2D g = img.createGraphics();
@@ -141,33 +139,33 @@ public final class PKPIpi2TextureManager {
 		g.fillRect(0, 0, w, h);
 
 		g.setColor(RAL_9010_WHITE);
-		final int sideMargin = 80;
+		final int sideMargin = 68;
 		final int maxTextW = w - sideMargin * 2;
 
-		// Ipi-2 § 16: Myriad Pro Semibold with +25% tracking, auto-split for long names
-		final String[] lines = splitStationName(name, maxTextW, g, 148f);
+		// Ipi-2 § 16: Bold Myriad Pro Semibold filling ~55% of navy height; single line in autoWidth mode
+		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 186f);
 		if (lines.length == 1) {
-			float fontSize = 148f;
-			Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.055f);
+			float fontSize = 186f;
+			Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.05f);
 			FontMetrics fm = g.getFontMetrics(font);
-			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 60f) {
+			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 64f) {
 				fontSize -= 4f;
-				font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.045f);
+				font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.04f);
 				fm = g.getFontMetrics(font);
 			}
 			final float tx = (w - fm.stringWidth(lines[0])) / 2.0f;
 			final float ty = (h - fm.getHeight()) / 2.0f + fm.getAscent() - 6f;
 			drawSemiboldString(g, font, lines[0], tx, ty, 0.038f);
 		} else {
-			float fontSize = 112f;
+			float fontSize = 128f;
 			Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.045f);
 			FontMetrics fm = g.getFontMetrics(font);
-			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 52f) {
+			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 56f) {
 				fontSize -= 4f;
-				font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.04f);
+				font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.035f);
 				fm = g.getFontMetrics(font);
 			}
-			final int lineGap = 16;
+			final int lineGap = 14;
 			final int blockH = fm.getAscent() * 2 + lineGap;
 			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 6f;
 			final float y2 = y1 + fm.getAscent() + lineGap;
@@ -363,7 +361,7 @@ public final class PKPIpi2TextureManager {
 		final String stationName = (rawStationName == null || rawStationName.trim().isEmpty()) ? "Bydgoszcz Wsch\u00f3d" : rawStationName.trim();
 		final String logoText = rawLogoText == null ? "" : rawLogoText.trim();
 		final int panels = Math.max(1, Math.min(3, panelCount));
-		final String key = "cab_frieze_v2_" + friezeMode + "_" + panels + "_" + stationName + "_" + logoText;
+		final String key = "cab_frieze_v3_" + friezeMode + "_" + panels + "_" + stationName + "_" + logoText;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -407,22 +405,22 @@ public final class PKPIpi2TextureManager {
 			g.setColor(RAL_9010_WHITE);
 			g.fillRect(0, navyH, w, h - navyH);
 
-			final int maxTextW = w - 64;
-			final float baseSingleSize = panels == 1 ? 76f : 96f;
+			final int maxTextW = w - 56;
+			final float baseSingleSize = panels == 1 ? 94f : 124f;
 			final String[] lines = splitStationName(stationName, maxTextW, g, baseSingleSize);
 			g.setColor(RAL_9010_WHITE);
 			if (lines.length == 1) {
 				float fontSize = baseSingleSize;
 				Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.045f);
 				FontMetrics fm = g.getFontMetrics(font);
-				while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 34f) {
+				while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 38f) {
 					fontSize -= 3f;
 					font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.035f);
 					fm = g.getFontMetrics(font);
 				}
 				drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, (navyH + fm.getAscent() - fm.getDescent()) / 2.0f - 2f, 0.038f);
 			} else {
-				float fontSize = 66f;
+				float fontSize = 76f;
 				Font font = deriveTracked(FONT_MYRIAD_REGULAR, fontSize, 0.04f);
 				FontMetrics fm = g.getFontMetrics(font);
 				while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 30f) {
@@ -671,6 +669,233 @@ public final class PKPIpi2TextureManager {
 			s = s.substring(0, s.length() - 1);
 		}
 		return s + "...";
+	}
+
+	// =========================================================================
+	// 5. Full-Span Wide PNT Board (Ipi-2 § 17: "1 | tor   peron 2   tor | 2")
+	// =========================================================================
+
+	public static DynamicIpi2Texture getWidePntTexture(String leftTrack, String platformNum, String rightTrack) {
+		final String lt = (leftTrack == null || leftTrack.trim().isEmpty()) ? "1" : leftTrack.trim();
+		final String pn = (platformNum == null || platformNum.trim().isEmpty()) ? "2" : platformNum.trim();
+		final String rt = (rightTrack == null || rightTrack.trim().isEmpty()) ? "3" : rightTrack.trim();
+		final String key = "wide_pnt_v1_" + lt + "_" + pn + "_" + rt;
+
+		final DynamicIpi2Texture existing = CACHE.get(key);
+		if (existing != null) {
+			existing.touch();
+			return existing;
+		}
+
+		final int w = 1360;
+		final int h = 280;
+		final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		setupQualityHints(g);
+
+		g.setColor(RAL_5003_NAVY);
+		g.fillRect(0, 0, w, h);
+		g.setColor(RAL_9010_WHITE);
+
+		// Left block: [lt] | tor / track
+		final int leftDivX = 165;
+		g.setStroke(new BasicStroke(6.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+		g.drawLine(leftDivX, 42, leftDivX, h - 42);
+		drawPlatformRow(g, lt, "tor", "track", true, leftDivX, 24, 22, 420, 32, h - 32, 165f, 84f, 44f);
+
+		// Right block: tor / track | [rt]
+		final int rightDivX = w - 165;
+		g.drawLine(rightDivX, 42, rightDivX, h - 42);
+		drawPlatformRow(g, rt, "tor", "track", false, rightDivX, 24, 22, w, 32, h - 32, 165f, 84f, 44f);
+
+		// Center block: peron / platform + large 1.2a platform numeral (Ipi-2 § 17)
+		final Font plFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, 96f);
+		final Font enFont = FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, 48f);
+		final Font numFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, 200f);
+		final FontMetrics plFm = g.getFontMetrics(plFont);
+		final FontMetrics enFm = g.getFontMetrics(enFont);
+		final FontMetrics numFm = g.getFontMetrics(numFont);
+
+		final int labelW = Math.max(plFm.stringWidth("peron"), enFm.stringWidth("platform"));
+		final int numW = numFm.stringWidth(pn);
+		final int gap = 32;
+		final int totalCenterW = labelW + gap + numW;
+		final float startX = (w - totalCenterW) / 2.0f;
+
+		final int labelBlockH = plFm.getAscent() + 10 + enFm.getAscent();
+		final float plY = h / 2.0f - labelBlockH / 2.0f + plFm.getAscent() - 6f;
+		final float enY = plY + 14f + enFm.getAscent();
+		drawSemiboldString(g, plFont, "peron", startX, plY, 0.036f);
+		g.setFont(enFont);
+		g.drawString("platform", startX, enY);
+
+		final float numY = h / 2.0f + (numFm.getAscent() - numFm.getDescent()) / 2.0f - 6f;
+		drawSemiboldString(g, numFont, pn, startX + labelW + gap, numY, 0.044f);
+
+		g.dispose();
+		return registerTexture(key, img, w, h);
+	}
+
+	// =========================================================================
+	// 6. Wall / Underpass Directional Platform Entrance Sign (Ipi-2 § 19-20)
+	//    preset: 0=Peron, 1=Perony, 2=Wyjście, 3=Przejście pod torami, 4=Własny
+	//    arrowDir: 0=Left, 1=Right, 2=Up, 3=Down, 4=Up-Left, 5=Up-Right, 6=None
+	// =========================================================================
+
+	public static DynamicIpi2Texture getDirectionSignTexture(int preset, int arrowDir, String mainText, String subText) {
+		final String safeMain = (mainText == null || mainText.trim().isEmpty()) ? "1" : mainText.trim();
+		final String safeSub = subText == null ? "" : subText.trim();
+		final String key = "dir_v1_" + preset + "_" + arrowDir + "_" + safeMain + "_" + safeSub;
+
+		final DynamicIpi2Texture existing = CACHE.get(key);
+		if (existing != null) {
+			existing.touch();
+			return existing;
+		}
+
+		final boolean hasWhiteFooter = (preset == 2 && !safeSub.isEmpty());
+		final int w = 960;
+		final int h = hasWhiteFooter ? 360 : 256;
+		final int navyH = 256;
+
+		final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		setupQualityHints(g);
+
+		g.setColor(RAL_5003_NAVY);
+		g.fillRect(0, 0, w, navyH);
+
+		if (hasWhiteFooter) {
+			g.setColor(RAL_9010_WHITE);
+			g.fillRect(0, navyH, w, h - navyH);
+		}
+
+		g.setColor(RAL_9010_WHITE);
+
+		// Determine arrow placement per Ipi-2 § 15: left arrows on left, right arrows on right
+		final boolean hasArrow = arrowDir >= 0 && arrowDir <= 5;
+		final boolean arrowOnRight = (arrowDir == 1 || arrowDir == 5);
+		final int arrowBox = 144;
+		final int padX = 48;
+		final int arrowX = arrowOnRight ? (w - padX - arrowBox) : padX;
+		final int arrowY = (navyH - arrowBox) / 2;
+
+		if (hasArrow) {
+			drawIpi2Arrow(g, arrowDir, arrowX, arrowY, arrowBox);
+		}
+
+		// Determine Polish + English text
+		final String plText;
+		final String enText;
+		if (preset == 0) {
+			plText = "peron " + safeMain;
+			enText = "platform";
+		} else if (preset == 1) {
+			plText = "perony " + safeMain;
+			enText = "platforms";
+		} else if (preset == 2) {
+			plText = "wyj\u015bcie";
+			enText = "exit";
+		} else if (preset == 3) {
+			plText = "przej\u015bcie pod torami";
+			enText = "underpass";
+		} else {
+			plText = safeMain;
+			enText = safeSub;
+		}
+
+		final int contentLeft = (hasArrow && !arrowOnRight) ? (padX + arrowBox + 44) : padX;
+		final int contentRight = (hasArrow && arrowOnRight) ? (w - padX - arrowBox - 44) : (w - padX);
+		final int maxW = Math.max(200, contentRight - contentLeft);
+
+		float plSize = (preset == 0 || preset == 1 || preset == 2) ? 112f : 86f;
+		Font plFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, plSize);
+		FontMetrics plFm = g.getFontMetrics(plFont);
+		while (plFm.stringWidth(plText) > maxW && plSize > 42f) {
+			plSize -= 4f;
+			plFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, plSize);
+			plFm = g.getFontMetrics(plFont);
+		}
+
+		final Font enFont = FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, Math.max(30f, plSize * 0.48f));
+		final FontMetrics enFm = g.getFontMetrics(enFont);
+
+		final int plW = plFm.stringWidth(plText);
+		final int enW = enFm.stringWidth(enText);
+		final float plX;
+		final float enX;
+		if (!hasArrow) {
+			plX = (w - plW) / 2.0f;
+			enX = (w - enW) / 2.0f;
+		} else if (arrowOnRight) {
+			plX = contentRight - plW;
+			enX = contentRight - enW;
+		} else {
+			plX = contentLeft;
+			enX = contentLeft;
+		}
+
+		if (enText.isEmpty()) {
+			final float plY = navyH / 2.0f + (plFm.getAscent() - plFm.getDescent()) / 2.0f - 4f;
+			drawSemiboldString(g, plFont, plText, plX, plY, 0.038f);
+		} else {
+			final int blockH = plFm.getAscent() + 12 + enFm.getAscent();
+			final float plY = navyH / 2.0f - blockH / 2.0f + plFm.getAscent() - 4f;
+			final float enY = plY + 14f + enFm.getAscent();
+			drawSemiboldString(g, plFont, plText, plX, plY, 0.038f);
+			g.setFont(enFont);
+			g.drawString(enText, enX, enY);
+		}
+
+		// Optional white external/city strip below "wyjście / exit" (Ipi-2 § 10 & § 19)
+		if (hasWhiteFooter) {
+			g.setColor(RAL_5003_NAVY);
+			float subSize = 56f;
+			Font subFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, subSize);
+			FontMetrics subFm = g.getFontMetrics(subFont);
+			while (subFm.stringWidth(safeSub) > w - 96 && subSize > 28f) {
+				subSize -= 3f;
+				subFont = FONT_MYRIAD_REGULAR.deriveFont(Font.PLAIN, subSize);
+				subFm = g.getFontMetrics(subFont);
+			}
+			final float subX = arrowOnRight ? (w - padX - subFm.stringWidth(safeSub)) : padX;
+			final float subY = navyH + (h - navyH + subFm.getAscent() - subFm.getDescent()) / 2.0f - 2f;
+			drawSemiboldString(g, subFont, safeSub, subX, subY, 0.036f);
+		}
+
+		g.dispose();
+		return registerTexture(key, img, w, h);
+	}
+
+	private static void drawIpi2Arrow(Graphics2D g, int dir, int x, int y, int size) {
+		final Graphics2D g2 = (Graphics2D) g.create();
+		final double cx = x + size / 2.0;
+		final double cy = y + size / 2.0;
+		final double angleDeg;
+		switch (dir) {
+			case 1: angleDeg = 0; break;     // Right
+			case 2: angleDeg = -90; break;   // Up
+			case 3: angleDeg = 90; break;    // Down
+			case 4: angleDeg = -135; break;  // Up-Left
+			case 5: angleDeg = -45; break;   // Up-Right
+			case 0:
+			default: angleDeg = 180; break;  // Left
+		}
+		g2.translate(cx, cy);
+		g2.rotate(Math.toRadians(angleDeg));
+
+		final float r = size * 0.44f;
+		final float stroke = size * 0.14f;
+		g2.setColor(RAL_9010_WHITE);
+		g2.setStroke(new BasicStroke(stroke, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+		// Shaft
+		g2.drawLine(Math.round(-r), 0, Math.round(r * 0.72f), 0);
+		// Chevron arrowhead (~86 deg per Ipi-2 § 12)
+		final int tipX = Math.round(r);
+		final int wingX = Math.round(r * 0.18f);
+		final int wingY = Math.round(r * 0.78f);
+		g2.drawPolyline(new int[]{wingX, tipX, wingX}, new int[]{-wingY, 0, wingY}, 3);
+		g2.dispose();
 	}
 
 	// =========================================================================

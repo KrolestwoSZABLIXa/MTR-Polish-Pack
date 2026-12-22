@@ -1,9 +1,13 @@
 package pl.szablix.mtrpolishpids.client.render;
 
 import org.mtr.core.data.Platform;
+import org.mtr.core.data.Route;
 import org.mtr.core.data.SimplifiedRoute;
 import org.mtr.core.data.SimplifiedRoutePlatform;
 import org.mtr.core.data.Station;
+import org.mtr.core.operation.ArrivalResponse;
+import org.mtr.libraries.it.unimi.dsi.fastutil.longs.LongArrayList;
+import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.mtr.mapping.holder.BlockPos;
 import org.mtr.mapping.holder.BlockState;
 import org.mtr.mapping.holder.Direction;
@@ -14,13 +18,16 @@ import org.mtr.mapping.mapper.GraphicsHolder;
 import org.mtr.mod.InitClient;
 import org.mtr.mod.block.IBlock;
 import org.mtr.mod.client.MinecraftClientData;
+import org.mtr.mod.data.ArrivalsCacheClient;
 import org.mtr.mod.render.MoreRenderLayers;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityTimetableCabinet;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -143,7 +150,9 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 			}
 
 			if (twoSided) {
-				final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getCabinetPosterTexture(posterBack, stationName, mtrRoutes, p);
+				// Mirror page index on the back face so left-to-right reading is 1, 2, 3 (not 3, 2, 1)!
+				final int backPage = (panelCount - 1) - p;
+				final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getCabinetPosterTexture(posterBack, stationName, mtrRoutes, backPage);
 				if (backTex != null) {
 					graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(backTex.identifier));
 					PKPRenderHelper.drawQuadBack(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, 0xFFFFFFFF, light);
@@ -165,6 +174,24 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 				return result;
 			}
 			final long stationId = station.getId();
+
+			// Build routeId -> routeNumber map from live MTR arrivals (gives exact "PKM6", "IC 5310", etc. instead of carrier name!)
+			final Map<Long, String> liveRouteNumbers = new HashMap<>();
+			final LongArrayList stationPlatIds = new LongArrayList();
+			for (Platform p : station.savedRails) {
+				if (p != null) {
+					stationPlatIds.add(p.getId());
+				}
+			}
+			if (!stationPlatIds.isEmpty()) {
+				final ObjectArrayList<ArrivalResponse> arrivals = ArrivalsCacheClient.INSTANCE.requestArrivals(stationPlatIds);
+				for (ArrivalResponse ar : arrivals) {
+					if (ar != null && !ar.getRouteNumber().isEmpty()) {
+						liveRouteNumbers.putIfAbsent(ar.getRouteId(), ar.getRouteNumber().trim());
+					}
+				}
+			}
+
 			for (SimplifiedRoute route : MinecraftClientData.getInstance().simplifiedRouteIdMap.values()) {
 				if (route == null || route.getPlatforms().isEmpty()) {
 					continue;
@@ -172,7 +199,21 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 				for (int i = 0; i < route.getPlatforms().size(); i++) {
 					final SimplifiedRoutePlatform srp = route.getPlatforms().get(i);
 					if (srp != null && srp.getStationId() == stationId) {
-						final String train = route.getName().split("\\|")[0].trim();
+						// Priority: 1) Route.getRouteNumber(), 2) live ArrivalResponse.getRouteNumber(), 3) route name fallback
+						String train = "";
+						final Route fullRoute = MinecraftClientData.getInstance().routeIdMap.get(route.getId());
+						if (fullRoute != null && !fullRoute.getRouteNumber().isEmpty()) {
+							train = fullRoute.getRouteNumber().trim();
+						}
+						if (train.isEmpty()) {
+							train = liveRouteNumbers.getOrDefault(route.getId(), "");
+						}
+						if (train.isEmpty()) {
+							// If route name has "Carrier|Line" or "Carrier||Line", prefer the line/number part
+							final String rawName = route.getName();
+							final String[] parts = rawName.split("\\|");
+							train = parts.length > 1 && !parts[1].trim().isEmpty() ? parts[1].trim() : parts[0].trim();
+						}
 						String dest = srp.getDestination().split("\\|")[0].trim();
 						if (dest.isEmpty()) {
 							final SimplifiedRoutePlatform lastSrp = route.getPlatforms().get(route.getPlatforms().size() - 1);

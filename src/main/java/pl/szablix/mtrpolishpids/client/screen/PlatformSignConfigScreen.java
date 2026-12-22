@@ -53,7 +53,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 	public PlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
 		super(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"));
 		this.blockPos = blockPos;
-		this.signMode = Math.max(0, Math.min(5, signMode));
+		this.signMode = Math.max(0, Math.min(6, signMode));
 		this.wingsMode = Math.max(0, Math.min(2, wingsMode));
 		this.leftTop = leftTop;
 		this.leftMid = leftMid;
@@ -72,8 +72,9 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		fieldRightBottom = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
 
 		buttonMode = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getModeKey()), button -> {
-			this.signMode = (this.signMode + 1) % 6;
+			this.signMode = (this.signMode + 1) % 7;
 			this.buttonMode.setMessage2(Text.cast(TextHelper.translatable(getModeKey())));
+			this.buttonWings.setMessage2(Text.cast(TextHelper.translatable(getWingsKey())));
 			updateVisibility();
 		});
 		buttonWings = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable(getWingsKey()), button -> {
@@ -149,6 +150,8 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 				return "gui.mtr_polish_pack.mode_track_only";
 			case BlockEntityPlatformSign.MODE_SECTOR_ONLY:
 				return "gui.mtr_polish_pack.mode_sector_only";
+			case BlockEntityPlatformSign.MODE_WIDE_PNT:
+				return "gui.mtr_polish_pack.mode_wide_pnt";
 			case BlockEntityPlatformSign.MODE_PLATFORM_TRACK:
 			default:
 				return "gui.mtr_polish_pack.mode_platform_track";
@@ -156,6 +159,14 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 	}
 
 	private String getWingsKey() {
+		if (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
+			if (wingsMode == BlockEntityPlatformSign.WINGS_LEFT) {
+				return "gui.mtr_polish_pack.wide_mount_suspended";
+			} else if (wingsMode == BlockEntityPlatformSign.WINGS_RIGHT) {
+				return "gui.mtr_polish_pack.wide_mount_pole";
+			}
+			return "gui.mtr_polish_pack.wide_mount_standing";
+		}
 		switch (wingsMode) {
 			case BlockEntityPlatformSign.WINGS_LEFT:
 				return "gui.mtr_polish_pack.wings_left";
@@ -232,7 +243,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK_SECTOR) {
 			return 3;
 		}
-		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR) {
+		if (signMode == BlockEntityPlatformSign.MODE_PLATFORM_TRACK || signMode == BlockEntityPlatformSign.MODE_TRACK_SECTOR || signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
 			return 2;
 		}
 		return 1;
@@ -240,8 +251,8 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 
 	private void updateVisibility() {
 		final int rows = getRowCount();
-		final boolean hasLeft = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
-		final boolean hasRight = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
+		final boolean hasLeft = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) || (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
+		final boolean hasRight = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) || (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
 
 		fieldLeftTop.setVisibleMapped(hasLeft);
 		fieldLeftMid.setVisibleMapped(hasLeft && rows >= 2);
@@ -269,8 +280,8 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		final int centerX = width / 2;
 		final int centerY = height / 2;
 		final int rows = getRowCount();
-		final boolean hasLeft = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
-		final boolean hasRight = (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
+		final boolean hasLeft = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) || (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
+		final boolean hasRight = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) || (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
 
 		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"), centerX, centerY - 112, -1);
 

@@ -1,0 +1,20 @@
+{
+	"textures": {
+		"particle": "mtr_polish_pack:block/pkp_pole_ral7047",
+		"pole": "mtr_polish_pack:block/pkp_pole_ral7047"
+	},
+	"elements": [
+		{
+			"__comment": "Floor-level horizontal arm (y=0..3.5, z=0..6.75, zero Z-fighting!)",
+			"from": [ 6.75, 0.0, 0.0 ],
+			"to": [ 9.25, 3.5, 6.75 ],
+			"faces": {
+				"up": { "uv": [ 0, 0, 2.5, 6.75 ], "texture": "#pole" },
+				"down": { "uv": [ 0, 0, 2.5, 6.75 ], "texture": "#pole" },
+				"north": { "uv": [ 0, 0, 2.5, 3.5 ], "texture": "#pole" },
+				"east": { "uv": [ 0, 0, 6.75, 3.5 ], "texture": "#pole" },
+				"west": { "uv": [ 0, 0, 6.75, 3.5 ], "texture": "#pole" }
+			}
+		}
+	]
+}

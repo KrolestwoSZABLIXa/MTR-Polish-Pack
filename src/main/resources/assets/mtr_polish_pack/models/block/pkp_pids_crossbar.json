@@ -1,0 +1,33 @@
+{
+	"textures": {
+		"particle": "mtr_polish_pack:block/pkp_pole_ral7047",
+		"pole": "mtr_polish_pack:block/pkp_pole_ral7047"
+	},
+	"elements": [
+		{
+			"__comment": "Top flange (lu_crossbar style, y=2.5..3.5)",
+			"from": [ 0, 2.5, 5.5 ],
+			"to": [ 16, 3.5, 10.5 ],
+			"faces": {
+				"north": { "uv": [ 0, 0, 16, 1 ], "texture": "#pole" },
+				"south": { "uv": [ 0, 0, 16, 1 ], "texture": "#pole" },
+				"east": { "uv": [ 0, 0, 5, 1 ], "texture": "#pole" },
+				"west": { "uv": [ 0, 0, 5, 1 ], "texture": "#pole" },
+				"up": { "uv": [ 0, 0, 16, 5 ], "texture": "#pole" },
+				"down": { "uv": [ 0, 0, 16, 5 ], "texture": "#pole" }
+			}
+		},
+		{
+			"__comment": "Bottom contact rail sitting directly at y=0 so PIDS touches with zero gap",
+			"from": [ 0, 0, 6.75 ],
+			"to": [ 16, 2.5, 9.25 ],
+			"faces": {
+				"north": { "uv": [ 0, 0, 16, 2.5 ], "texture": "#pole" },
+				"south": { "uv": [ 0, 0, 16, 2.5 ], "texture": "#pole" },
+				"east": { "uv": [ 0, 0, 2.5, 2.5 ], "texture": "#pole" },
+				"west": { "uv": [ 0, 0, 2.5, 2.5 ], "texture": "#pole" },
+				"down": { "uv": [ 0, 0, 16, 2.5 ], "texture": "#pole" }
+			}
+		}
+	]
+}

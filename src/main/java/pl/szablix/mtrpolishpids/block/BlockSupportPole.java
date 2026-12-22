@@ -9,11 +9,11 @@ import org.mtr.mod.block.IBlock;
 import java.util.List;
 
 /**
- * PKP PLK RAL 7047 structural platform support pole and overhead gantry crossbar.
- *  - Matches the thickened pole diameter of BlockPlatformSign (2.5 px = 15.6 cm).
- *  - Automatically connects horizontally to neighboring poles, crossbars, and platform signs.
- *  - Automatically spawns a PIDS mounting clamp when placed above BlockPKPPIDS or BlockPidsMountExtension.
- *  - Right-click with MTR brush toggles between vertical pole and horizontal-only crossbar beam.
+ * PKP PLK RAL 7047 structural platform support pole.
+ *  - Exact same RAL 7047 color & diameter (2.5 px = 15.6 cm) as BlockPlatformSign.
+ *  - No Z-fighting on arms (arms stop cleanly at the pole edge).
+ *  - Automatically trims the upper stub ("kikut") when there is no pole/sign above
+ *    and a horizontal arm or crossbar is attached.
  */
 public class BlockSupportPole extends BlockExtension implements IBlock {
 
@@ -21,7 +21,7 @@ public class BlockSupportPole extends BlockExtension implements IBlock {
 	public static final BooleanProperty EAST = BooleanProperty.of("east");
 	public static final BooleanProperty SOUTH = BooleanProperty.of("south");
 	public static final BooleanProperty WEST = BooleanProperty.of("west");
-	public static final BooleanProperty PIDS_BELOW = BooleanProperty.of("pids_below");
+	public static final BooleanProperty UP = BooleanProperty.of("up");
 	public static final BooleanProperty BEAM_ONLY = BooleanProperty.of("beam_only");
 
 	public BlockSupportPole() {
@@ -31,7 +31,7 @@ public class BlockSupportPole extends BlockExtension implements IBlock {
 				.with(new Property<>(EAST.data), false)
 				.with(new Property<>(SOUTH.data), false)
 				.with(new Property<>(WEST.data), false)
-				.with(new Property<>(PIDS_BELOW.data), false)
+				.with(new Property<>(UP.data), true)
 				.with(new Property<>(BEAM_ONLY.data), false));
 	}
 
@@ -39,35 +39,38 @@ public class BlockSupportPole extends BlockExtension implements IBlock {
 		final Block b = neighbor.getBlock();
 		return b.data instanceof BlockSupportPole
 				|| b.data instanceof BlockPlatformSign
-				|| b.data instanceof BlockPidsMountExtension;
+				|| b.data instanceof BlockPidsCrossbar;
 	}
 
-	private static boolean isPidsOrMount(BlockState neighbor) {
-		final Block b = neighbor.getBlock();
-		return b.data instanceof BlockPKPPIDS || b.data instanceof BlockPidsMountExtension;
+	private static boolean hasSupportAbove(BlockState above) {
+		final Block b = above.getBlock();
+		return b.data instanceof BlockSupportPole
+				|| b.data instanceof BlockPlatformSign
+				|| b.data instanceof BlockStationSign
+				|| b.data instanceof BlockPidsCrossbar
+				|| !above.isAir();
 	}
 
 	private BlockState updateConnections(BlockState baseState, WorldAccess world, BlockPos pos) {
+		final boolean n = canConnectSide(world.getBlockState(pos.north()));
+		final boolean e = canConnectSide(world.getBlockState(pos.east()));
+		final boolean s = canConnectSide(world.getBlockState(pos.south()));
+		final boolean w = canConnectSide(world.getBlockState(pos.west()));
+		final boolean anySide = n || e || s || w;
+		final boolean up = !anySide || hasSupportAbove(world.getBlockState(pos.up()));
 		return baseState
-				.with(new Property<>(NORTH.data), canConnectSide(world.getBlockState(pos.north())))
-				.with(new Property<>(EAST.data), canConnectSide(world.getBlockState(pos.east())))
-				.with(new Property<>(SOUTH.data), canConnectSide(world.getBlockState(pos.south())))
-				.with(new Property<>(WEST.data), canConnectSide(world.getBlockState(pos.west())))
-				.with(new Property<>(PIDS_BELOW.data), isPidsOrMount(world.getBlockState(pos.down())));
+				.with(new Property<>(NORTH.data), n)
+				.with(new Property<>(EAST.data), e)
+				.with(new Property<>(SOUTH.data), s)
+				.with(new Property<>(WEST.data), w)
+				.with(new Property<>(UP.data), up);
 	}
 
 	@Override
 	public BlockState getPlacementState2(ItemPlacementContext ctx) {
 		final World world = ctx.getWorld();
 		final BlockPos pos = ctx.getBlockPos();
-		// If placed directly above a PIDS / mount extension with a pole beside it, default to crossbar beam
-		final boolean pidsBelow = isPidsOrMount(world.getBlockState(pos.down()));
-		final boolean sidePole = canConnectSide(world.getBlockState(pos.north()))
-				|| canConnectSide(world.getBlockState(pos.south()))
-				|| canConnectSide(world.getBlockState(pos.east()))
-				|| canConnectSide(world.getBlockState(pos.west()));
-		final boolean defaultBeam = pidsBelow && sidePole;
-		return updateConnections(getDefaultState2().with(new Property<>(BEAM_ONLY.data), defaultBeam), new WorldAccess(world.data), pos);
+		return updateConnections(getDefaultState2(), new WorldAccess(world.data), pos);
 	}
 
 	@Override
@@ -91,31 +94,34 @@ public class BlockSupportPole extends BlockExtension implements IBlock {
 		properties.add(EAST);
 		properties.add(SOUTH);
 		properties.add(WEST);
-		properties.add(PIDS_BELOW);
+		properties.add(UP);
 		properties.add(BEAM_ONLY);
 	}
 
 	@Override
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final boolean beamOnly = IBlock.getStatePropertySafe(state, BEAM_ONLY);
-		VoxelShape shape = beamOnly
-				? Block.createCuboidShape(6.5, 6.5, 6.5, 9.5, 9.5, 9.5)
-				: Block.createCuboidShape(6.75, 0, 6.75, 9.25, 16, 9.25);
+		final boolean up = IBlock.getStatePropertySafe(state, UP);
+		VoxelShape shape;
+		if (beamOnly) {
+			shape = Block.createCuboidShape(6.75, 0, 6.75, 9.25, 3.5, 9.25);
+		} else {
+			shape = Block.createCuboidShape(6.75, 0, 6.75, 9.25, up ? 16 : 9.25, 9.25);
+		}
 
+		final double armY1 = beamOnly ? 0.0 : 6.75;
+		final double armY2 = beamOnly ? 3.5 : 9.25;
 		if (IBlock.getStatePropertySafe(state, NORTH)) {
-			shape = VoxelShapes.union(shape, Block.createCuboidShape(6.75, 6.75, 0, 9.25, 9.25, 8));
+			shape = VoxelShapes.union(shape, Block.createCuboidShape(6.75, armY1, 0, 9.25, armY2, 6.75));
 		}
 		if (IBlock.getStatePropertySafe(state, SOUTH)) {
-			shape = VoxelShapes.union(shape, Block.createCuboidShape(6.75, 6.75, 8, 9.25, 9.25, 16));
+			shape = VoxelShapes.union(shape, Block.createCuboidShape(6.75, armY1, 9.25, 9.25, armY2, 16));
 		}
 		if (IBlock.getStatePropertySafe(state, WEST)) {
-			shape = VoxelShapes.union(shape, Block.createCuboidShape(0, 6.75, 6.75, 8, 9.25, 9.25));
+			shape = VoxelShapes.union(shape, Block.createCuboidShape(0, armY1, 6.75, 6.75, armY2, 9.25));
 		}
 		if (IBlock.getStatePropertySafe(state, EAST)) {
-			shape = VoxelShapes.union(shape, Block.createCuboidShape(8, 6.75, 6.75, 16, 9.25, 9.25));
-		}
-		if (IBlock.getStatePropertySafe(state, PIDS_BELOW)) {
-			shape = VoxelShapes.union(shape, Block.createCuboidShape(6.5, 0, 6.5, 9.5, 9.5, 9.5));
+			shape = VoxelShapes.union(shape, Block.createCuboidShape(9.25, armY1, 6.75, 16, armY2, 9.25));
 		}
 		return shape;
 	}

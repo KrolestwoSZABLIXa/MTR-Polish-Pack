@@ -1,0 +1,21 @@
+{
+	"textures": {
+		"particle": "mtr_polish_pack:block/pkp_pole_ral7047",
+		"pole": "mtr_polish_pack:block/pkp_pole_ral7047"
+	},
+	"elements": [
+		{
+			"__comment": "Lower-only pole without sticking-out top stub",
+			"from": [ 6.75, 0.0, 6.75 ],
+			"to": [ 9.25, 9.25, 9.25 ],
+			"faces": {
+				"up": { "uv": [ 0, 0, 2.5, 2.5 ], "texture": "#pole" },
+				"down": { "uv": [ 0, 0, 2.5, 2.5 ], "texture": "#pole" },
+				"north": { "uv": [ 0, 0, 2.5, 9.25 ], "texture": "#pole" },
+				"south": { "uv": [ 0, 0, 2.5, 9.25 ], "texture": "#pole" },
+				"east": { "uv": [ 0, 0, 2.5, 9.25 ], "texture": "#pole" },
+				"west": { "uv": [ 0, 0, 2.5, 9.25 ], "texture": "#pole" }
+			}
+		}
+	]
+}
