@@ -61,10 +61,29 @@ public class RenderDirectionTK extends BlockEntityRenderer<BlockEntityDirectionT
 		}
 
 		try {
-			final Station station = InitClient.findStation(pos);
+			Station station = InitClient.findStation(pos);
+			// Fallback: if placed just outside the station zone, find nearest station within 64 blocks
+			if (station == null) {
+				double bestDistSq = 64.0 * 64.0;
+				for (Station s : MinecraftClientData.getInstance().stations) {
+					if (s == null || !s.isValid()) {
+						continue;
+					}
+					final Position c = s.getCenter();
+					final double dx = c.getX() - pos.getX();
+					final double dz = c.getZ() - pos.getZ();
+					final double dSq = dx * dx + dz * dz;
+					if (dSq < bestDistSq) {
+						bestDistSq = dSq;
+						station = s;
+					}
+				}
+			}
+
 			if (station != null) {
 				final long stationId = station.getId();
 				final String currentName = station.getName().split("\\|")[0].trim();
+				final Position curCenter = station.getCenter();
 
 				for (SimplifiedRoute route : MinecraftClientData.getInstance().simplifiedRouteIdMap.values()) {
 					if (route == null || route.getPlatforms().size() < 2) {
@@ -78,14 +97,26 @@ public class RenderDirectionTK extends BlockEntityRenderer<BlockEntityDirectionT
 							if (next == null || last == null) {
 								break;
 							}
-							final Platform nextPlat = MinecraftClientData.getInstance().platformIdMap.get(next.getPlatformId());
-							final Platform lastPlat = MinecraftClientData.getInstance().platformIdMap.get(last.getPlatformId());
-							final Position targetPos = nextPlat != null ? nextPlat.getMidPosition() : (lastPlat != null ? lastPlat.getMidPosition() : null);
+							// Always use stationIdMap.getCenter() — synced for ALL stations even far away in unloaded chunks!
+							final Station nextSt = MinecraftClientData.getInstance().stationIdMap.get(next.getStationId());
+							final Station lastSt = MinecraftClientData.getInstance().stationIdMap.get(last.getStationId());
+							Position targetPos = null;
+							if (nextSt != null && nextSt.isValid()) {
+								targetPos = nextSt.getCenter();
+							} else if (lastSt != null && lastSt.isValid()) {
+								targetPos = lastSt.getCenter();
+							} else {
+								final Platform nextPlat = MinecraftClientData.getInstance().platformIdMap.get(next.getPlatformId());
+								if (nextPlat != null) {
+									targetPos = nextPlat.getMidPosition();
+								}
+							}
 							if (targetPos == null) {
 								break;
 							}
-							final double dx = targetPos.getX() - pos.getX();
-							final double dz = targetPos.getZ() - pos.getZ();
+
+							final double dx = targetPos.getX() - curCenter.getX();
+							final double dz = targetPos.getZ() - curCenter.getZ();
 							final double dot = dx * rightX + dz * rightZ;
 
 							String dest = last.getStationName().split("\\|")[0].trim();
@@ -183,11 +214,13 @@ public class RenderDirectionTK extends BlockEntityRenderer<BlockEntityDirectionT
 			PKPRenderHelper.drawBox(graphicsHolder, strutX - 0.075f, 0.975f, -0.075f, strutX + 0.075f, 1.0f, 0.075f, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
 		} else if (mountType == BlockEntityDirectionTK.MOUNT_FREESTANDING) {
 			final float postHalf = 0.055f;
-			final float postX = 1.05f; // Exact match to BlockDirectionTK.getOutlineShape2()
-			PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yBottom + 0.02f, postHalf,
+			final float postX = halfW + postHalf;
+			PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yTop + 0.02f, postHalf,
 					PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
-			PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yBottom + 0.02f, postHalf,
+			PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yTop + 0.02f, postHalf,
 					PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+			PKPRenderHelper.drawBox(graphicsHolder, -postX - postHalf - 0.005f, yTop + 0.02f, -postHalf - 0.005f, -postX + postHalf + 0.005f, yTop + 0.045f, postHalf + 0.005f, PKPRenderHelper.COLOR_BRACKET_DARK, light);
+			PKPRenderHelper.drawBox(graphicsHolder, postX - postHalf - 0.005f, yTop + 0.02f, -postHalf - 0.005f, postX + postHalf + 0.005f, yTop + 0.045f, postHalf + 0.005f, PKPRenderHelper.COLOR_BRACKET_DARK, light);
 			PKPRenderHelper.drawBox(graphicsHolder, -postX - 0.08f, 0.0f, -0.08f, -postX + 0.08f, 0.03f, 0.08f, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 			PKPRenderHelper.drawBox(graphicsHolder, postX - 0.08f, 0.0f, -0.08f, postX + 0.08f, 0.03f, 0.08f, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 		}

@@ -97,13 +97,15 @@ public class RenderStationSign extends BlockEntityRenderer<BlockEntityStationSig
 			PKPRenderHelper.drawBox(graphicsHolder, -strutOffset - flangeHalfW, 0.975f, -flangeHalfW, -strutOffset + flangeHalfW, 1.0f, flangeHalfW, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
 			PKPRenderHelper.drawBox(graphicsHolder, strutOffset - flangeHalfW, 0.975f, -flangeHalfW, strutOffset + flangeHalfW, 1.0f, flangeHalfW, PKPRenderHelper.COLOR_ALUMINUM_SIDE, light);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
-			// Posts positioned identically to BlockStationSign.getOutlineShape2() (exact CitySign-style 2-post hitbox!)
+			// Restored authentic flush outer posts with top caps (Ipi-2 § 30)
 			final float postHalf = 0.055f;
-			final float postX = entity.computePostOffset();
-			PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yBottom + 0.02f, postHalf,
+			final float postX = halfW + postHalf;
+			PKPRenderHelper.drawBoxShaded(graphicsHolder, -postX - postHalf, 0.0f, -postHalf, -postX + postHalf, yTop + 0.02f, postHalf,
 					PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
-			PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yBottom + 0.02f, postHalf,
+			PKPRenderHelper.drawBoxShaded(graphicsHolder, postX - postHalf, 0.0f, -postHalf, postX + postHalf, yTop + 0.02f, postHalf,
 					PKPRenderHelper.COLOR_RAL_7047_FRONT, PKPRenderHelper.COLOR_RAL_7047_SIDE, PKPRenderHelper.COLOR_RAL_7047_BACK, light);
+			PKPRenderHelper.drawBox(graphicsHolder, -postX - postHalf - 0.005f, yTop + 0.02f, -postHalf - 0.005f, -postX + postHalf + 0.005f, yTop + 0.045f, postHalf + 0.005f, PKPRenderHelper.COLOR_BRACKET_DARK, light);
+			PKPRenderHelper.drawBox(graphicsHolder, postX - postHalf - 0.005f, yTop + 0.02f, -postHalf - 0.005f, postX + postHalf + 0.005f, yTop + 0.045f, postHalf + 0.005f, PKPRenderHelper.COLOR_BRACKET_DARK, light);
 			PKPRenderHelper.drawBox(graphicsHolder, -postX - 0.08f, 0.0f, -0.08f, -postX + 0.08f, 0.03f, 0.08f, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 			PKPRenderHelper.drawBox(graphicsHolder, postX - 0.08f, 0.0f, -0.08f, postX + 0.08f, 0.03f, 0.08f, PKPRenderHelper.COLOR_ALUMINUM_DARK, light);
 		} else {
