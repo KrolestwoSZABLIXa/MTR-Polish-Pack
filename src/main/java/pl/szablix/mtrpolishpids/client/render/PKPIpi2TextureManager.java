@@ -150,8 +150,8 @@ public final class PKPIpi2TextureManager {
 		final String name = (rawName == null || rawName.trim().isEmpty()) ? "Warszawa Centralna" : rawName.trim();
 		final int clampedBlocks = Math.max(2, Math.min(3, widthBlocks));
 		final int h = 320;
-		final int w = Math.max(720, Math.min(2048, Math.round(h * (worldW / Math.max(0.2f, worldH)))));
-		final String key = "station_v4_" + clampedBlocks + "_" + autoWidth + "_" + w + "_" + name;
+		final int w = Math.max(760, Math.min(2048, Math.round(h * (worldW / Math.max(0.2f, worldH)))));
+		final String key = "station_v5_" + clampedBlocks + "_" + autoWidth + "_" + w + "_" + name;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -168,36 +168,37 @@ public final class PKPIpi2TextureManager {
 		g.fillRect(0, 0, w, h);
 
 		g.setColor(RAL_9010_WHITE);
-		final int sideMargin = 54;
+		// Generous side margins (> vertical margins) per PKP PLK Ipi-2 § 16
+		final int sideMargin = 104;
 		final int maxTextW = w - sideMargin * 2;
 		final Font baseFont = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, name);
 
-		// Fill ~68% of panel height so there is no excessive vertical dead space!
-		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 218f);
+		// Clean vertical padding (+1-2 px breathing room top & bottom)
+		final String[] lines = autoWidth ? new String[]{name} : splitStationName(name, maxTextW, g, 194f);
 		if (lines.length == 1) {
-			float fontSize = 218f;
+			float fontSize = 194f;
 			Font font = deriveTracked(baseFont, fontSize, 0.045f);
 			FontMetrics fm = g.getFontMetrics(font);
-			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 64f) {
+			while (fm.stringWidth(lines[0]) > maxTextW && fontSize > 60f) {
 				fontSize -= 4f;
 				font = deriveTracked(baseFont, fontSize, 0.035f);
 				fm = g.getFontMetrics(font);
 			}
 			final float tx = (w - fm.stringWidth(lines[0])) / 2.0f;
-			final float ty = (h - fm.getHeight()) / 2.0f + fm.getAscent() - 6f;
+			final float ty = (h - (fm.getAscent() + fm.getDescent())) / 2.0f + fm.getAscent() - 2f;
 			drawSemiboldString(g, font, lines[0], tx, ty, 0.038f);
 		} else {
-			float fontSize = 142f;
+			float fontSize = 128f;
 			Font font = deriveTracked(baseFont, fontSize, 0.04f);
 			FontMetrics fm = g.getFontMetrics(font);
-			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 56f) {
+			while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 52f) {
 				fontSize -= 4f;
 				font = deriveTracked(baseFont, fontSize, 0.03f);
 				fm = g.getFontMetrics(font);
 			}
-			final int lineGap = 10;
-			final int blockH = fm.getAscent() * 2 + lineGap;
-			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 4f;
+			final int lineGap = 12;
+			final int blockH = fm.getAscent() * 2 + fm.getDescent() + lineGap;
+			final float y1 = (h - blockH) / 2.0f + fm.getAscent() - 2f;
 			final float y2 = y1 + fm.getAscent() + lineGap;
 			drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, y1, 0.038f);
 			drawSemiboldString(g, font, lines[1], (w - fm.stringWidth(lines[1])) / 2.0f, y2, 0.038f);
@@ -391,7 +392,7 @@ public final class PKPIpi2TextureManager {
 		final String stationName = (rawStationName == null || rawStationName.trim().isEmpty()) ? "Bydgoszcz Wsch\u00f3d" : rawStationName.trim();
 		final String logoText = rawLogoText == null ? "" : rawLogoText.trim();
 		final int panels = Math.max(1, Math.min(3, panelCount));
-		final String key = "cab_frieze_v4_" + friezeMode + "_" + panels + "_" + stationName + "_" + logoText;
+		final String key = "cab_frieze_v5_" + friezeMode + "_" + panels + "_" + stationName + "_" + logoText;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -435,8 +436,8 @@ public final class PKPIpi2TextureManager {
 			g.setColor(RAL_9010_WHITE);
 			g.fillRect(0, navyH, w, h - navyH);
 
-			final int maxTextW = w - 48;
-			final float baseSingleSize = panels == 1 ? 112f : 138f;
+			final int maxTextW = w - 64;
+			final float baseSingleSize = panels == 1 ? 94f : 116f;
 			final Font baseFont = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, stationName);
 			final String[] lines = splitStationName(stationName, maxTextW, g, baseSingleSize);
 			g.setColor(RAL_9010_WHITE);
@@ -449,9 +450,11 @@ public final class PKPIpi2TextureManager {
 					font = deriveTracked(baseFont, fontSize, 0.03f);
 					fm = g.getFontMetrics(font);
 				}
-				drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, (navyH + fm.getAscent() - fm.getDescent()) / 2.0f - 2f, 0.038f);
+				// Center accounting for descenders so letters like y/g/p never touch the white strip!
+				final float ty = (navyH - (fm.getAscent() + fm.getDescent())) / 2.0f + fm.getAscent() - 4f;
+				drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, ty, 0.038f);
 			} else {
-				float fontSize = 84f;
+				float fontSize = 70f;
 				Font font = deriveTracked(baseFont, fontSize, 0.035f);
 				FontMetrics fm = g.getFontMetrics(font);
 				while ((fm.stringWidth(lines[0]) > maxTextW || fm.stringWidth(lines[1]) > maxTextW) && fontSize > 30f) {
@@ -459,8 +462,8 @@ public final class PKPIpi2TextureManager {
 					font = deriveTracked(baseFont, fontSize, 0.03f);
 					fm = g.getFontMetrics(font);
 				}
-				final int lineGap = 8;
-				final int blockH = fm.getAscent() * 2 + lineGap;
+				final int lineGap = 10;
+				final int blockH = fm.getAscent() * 2 + fm.getDescent() + lineGap;
 				final float y1 = (navyH - blockH) / 2.0f + fm.getAscent() - 4f;
 				final float y2 = y1 + fm.getAscent() + lineGap;
 				drawSemiboldString(g, font, lines[0], (w - fm.stringWidth(lines[0])) / 2.0f, y1, 0.038f);

@@ -142,6 +142,8 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		final int mode = entity.getSignMode();
 		final int wings = entity.getWingsMode();
 		final boolean showPole = entity.isShowPole();
+		final boolean backlit = entity.isBacklit();
+		final int faceLight = backlit ? GraphicsHolder.getDefaultLight() : light;
 		final boolean hasLeft = (wings == BlockEntityPlatformSign.WINGS_BOTH || wings == BlockEntityPlatformSign.WINGS_LEFT);
 		final boolean hasRight = (wings == BlockEntityPlatformSign.WINGS_BOTH || wings == BlockEntityPlatformSign.WINGS_RIGHT);
 
@@ -221,13 +223,13 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 
 			final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getWidePntTexture(l2, l1, r2);
 			if (frontTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(frontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBot, halfW, yTop, outerHalfZ + 0.002f, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(frontTex.identifier) : MoreRenderLayers.getExterior(frontTex.identifier));
+				PKPRenderHelper.drawQuadFront(graphicsHolder, -halfW, yBot, halfW, yTop, outerHalfZ + 0.002f, 0xFFFFFFFF, faceLight);
 			}
 			final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getWidePntTexture(r2, l1, l2);
 			if (backTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(backTex.identifier));
-				PKPRenderHelper.drawQuadBack(graphicsHolder, -halfW, yBot, halfW, yTop, -outerHalfZ - 0.002f, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(backTex.identifier) : MoreRenderLayers.getExterior(backTex.identifier));
+				PKPRenderHelper.drawQuadBack(graphicsHolder, -halfW, yBot, halfW, yTop, -outerHalfZ - 0.002f, 0xFFFFFFFF, faceLight);
 			}
 			graphicsHolder.pop();
 			return;
@@ -299,13 +301,13 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		if (hasLeft) {
 			final PKPIpi2TextureManager.DynamicIpi2Texture leftFrontTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, true);
 			if (leftFrontTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(leftFrontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, -bracketGap - wingW, yBottom, -bracketGap, yTop, zFront, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(leftFrontTex.identifier) : MoreRenderLayers.getExterior(leftFrontTex.identifier));
+				PKPRenderHelper.drawQuadFront(graphicsHolder, -bracketGap - wingW, yBottom, -bracketGap, yTop, zFront, 0xFFFFFFFF, faceLight);
 			}
 			final PKPIpi2TextureManager.DynamicIpi2Texture leftBackTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, l1, l2, l3, false);
 			if (leftBackTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(leftBackTex.identifier));
-				PKPRenderHelper.drawQuadBack(graphicsHolder, -bracketGap - wingW, yBottom, -bracketGap, yTop, zBack, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(leftBackTex.identifier) : MoreRenderLayers.getExterior(leftBackTex.identifier));
+				PKPRenderHelper.drawQuadBack(graphicsHolder, -bracketGap - wingW, yBottom, -bracketGap, yTop, zBack, 0xFFFFFFFF, faceLight);
 			}
 		}
 
@@ -313,13 +315,13 @@ public class RenderPlatformSign extends BlockEntityRenderer<BlockEntityPlatformS
 		if (hasRight) {
 			final PKPIpi2TextureManager.DynamicIpi2Texture rightFrontTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, r1, r2, r3, false);
 			if (rightFrontTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(rightFrontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, bracketGap, yBottom, bracketGap + wingW, yTop, zFront, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(rightFrontTex.identifier) : MoreRenderLayers.getExterior(rightFrontTex.identifier));
+				PKPRenderHelper.drawQuadFront(graphicsHolder, bracketGap, yBottom, bracketGap + wingW, yTop, zFront, 0xFFFFFFFF, faceLight);
 			}
 			final PKPIpi2TextureManager.DynamicIpi2Texture rightBackTex = PKPIpi2TextureManager.getPlatformSignTexture(mode, r1, r2, r3, true);
 			if (rightBackTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(rightBackTex.identifier));
-				PKPRenderHelper.drawQuadBack(graphicsHolder, bracketGap, yBottom, bracketGap + wingW, yTop, zBack, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(rightBackTex.identifier) : MoreRenderLayers.getExterior(rightBackTex.identifier));
+				PKPRenderHelper.drawQuadBack(graphicsHolder, bracketGap, yBottom, bracketGap + wingW, yTop, zBack, 0xFFFFFFFF, faceLight);
 			}
 		}
 

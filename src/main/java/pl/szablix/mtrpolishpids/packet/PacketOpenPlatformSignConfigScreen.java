@@ -19,6 +19,7 @@ public class PacketOpenPlatformSignConfigScreen extends PacketHandler {
 	private final String rightBottom;
 	private final boolean showPole;
 	private final boolean autoMtr;
+	private final boolean backlit;
 
 	public PacketOpenPlatformSignConfigScreen(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -32,9 +33,10 @@ public class PacketOpenPlatformSignConfigScreen extends PacketHandler {
 		this.rightBottom = receiver.readString();
 		this.showPole = receiver.readBoolean();
 		this.autoMtr = receiver.readBoolean();
+		this.backlit = receiver.readBoolean();
 	}
 
-	public PacketOpenPlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
+	public PacketOpenPlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr, boolean backlit) {
 		this.blockPos = blockPos;
 		this.signMode = signMode;
 		this.wingsMode = wingsMode;
@@ -46,6 +48,7 @@ public class PacketOpenPlatformSignConfigScreen extends PacketHandler {
 		this.rightBottom = rightBottom;
 		this.showPole = showPole;
 		this.autoMtr = autoMtr;
+		this.backlit = backlit;
 	}
 
 	@Override
@@ -61,10 +64,11 @@ public class PacketOpenPlatformSignConfigScreen extends PacketHandler {
 		sender.writeString(rightBottom);
 		sender.writeBoolean(showPole);
 		sender.writeBoolean(autoMtr);
+		sender.writeBoolean(backlit);
 	}
 
 	@Override
 	public void runClient() {
-		PKPClientPacketHelper.openPlatformSignConfigScreen(blockPos, signMode, wingsMode, leftTop, leftMid, leftBottom, rightTop, rightMid, rightBottom, showPole, autoMtr);
+		PKPClientPacketHelper.openPlatformSignConfigScreen(blockPos, signMode, wingsMode, leftTop, leftMid, leftBottom, rightTop, rightMid, rightBottom, showPole, autoMtr, backlit);
 	}
 }

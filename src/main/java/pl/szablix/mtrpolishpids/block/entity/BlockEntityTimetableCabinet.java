@@ -24,6 +24,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private static final String KEY_PANEL_COUNT = "panel_count";
 	private static final String KEY_PLATFORM_FILTER = "platform_filter";
 	private static final String KEY_ROUTE_FILTER = "route_filter";
+	private static final String KEY_BACKLIT = "backlit";
 
 	private String stationName = "Bydgoszcz Wsch\u00f3d";
 	private String logoText = "";
@@ -34,6 +35,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private int panelCount = 1; // 1, 2, or 3 panels
 	private String platformFilter = "";
 	private String routeFilter = "";
+	private boolean backlit = false;
 
 	public BlockEntityTimetableCabinet(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_TIMETABLE_CABINET.get(), pos, state);
@@ -51,6 +53,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		panelCount = compoundTag.contains(KEY_PANEL_COUNT) ? Math.max(1, Math.min(3, compoundTag.getInt(KEY_PANEL_COUNT))) : 1;
 		platformFilter = compoundTag.contains(KEY_PLATFORM_FILTER) ? compoundTag.getString(KEY_PLATFORM_FILTER) : "";
 		routeFilter = compoundTag.contains(KEY_ROUTE_FILTER) ? compoundTag.getString(KEY_ROUTE_FILTER) : "";
+		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
 	}
 
 	@Override
@@ -65,6 +68,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		compoundTag.putInt(KEY_PANEL_COUNT, panelCount);
 		compoundTag.putString(KEY_PLATFORM_FILTER, platformFilter);
 		compoundTag.putString(KEY_ROUTE_FILTER, routeFilter);
+		compoundTag.putBoolean(KEY_BACKLIT, backlit);
 	}
 
 	public String getStationName() {
@@ -145,6 +149,15 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 
 	public void setRouteFilter(String routeFilter) {
 		this.routeFilter = routeFilter == null ? "" : routeFilter.trim();
+		markDirty2();
+	}
+
+	public boolean isBacklit() {
+		return backlit;
+	}
+
+	public void setBacklit(boolean backlit) {
+		this.backlit = backlit;
 		markDirty2();
 	}
 }

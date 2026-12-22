@@ -40,7 +40,8 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 							signEntity.getRightMid(),
 							signEntity.getRightBottom(),
 							signEntity.isShowPole(),
-							signEntity.isAutoMtr()
+							signEntity.isAutoMtr(),
+							signEntity.isBacklit()
 					));
 				}
 			}
@@ -74,14 +75,12 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 
 		if (mode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
-				final double postPx = (1.48 + 0.055) * 16.0;
-				final VoxelShape l = IBlock.getVoxelShapeByDirection(8.0 - postPx - 1.0, 0, 7.0, 8.0 - postPx + 1.0, 16, 9.0, facing);
-				final VoxelShape r = IBlock.getVoxelShapeByDirection(8.0 + postPx - 1.0, 0, 7.0, 8.0 + postPx + 1.0, 16, 9.0, facing);
-				return VoxelShapes.union(l, r);
+				// Selectable inside block bounds (never empty!), collision is empty so players can walk underneath
+				return IBlock.getVoxelShapeByDirection(0, 0, 7.2, 16, 16, 8.8, facing);
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
-				return IBlock.getVoxelShapeByDirection(-8, 1.5, 7.2, 24, 16, 8.8, facing);
+				return IBlock.getVoxelShapeByDirection(0, 1.5, 7.2, 16, 16, 8.8, facing);
 			} else {
-				final VoxelShape board = IBlock.getVoxelShapeByDirection(-8, 6.0, 7.2, 24, 16.0, 8.8, facing);
+				final VoxelShape board = IBlock.getVoxelShapeByDirection(0, 6.0, 7.2, 16, 16.0, 8.8, facing);
 				return showPole ? VoxelShapes.union(board, IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 6.0, 9.25, facing)) : board;
 			}
 		}
@@ -115,7 +114,7 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 		if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
 			final BlockEntityPlatformSign sign = (BlockEntityPlatformSign) entity.data;
 			if (sign.getSignMode() == BlockEntityPlatformSign.MODE_WIDE_PNT && sign.getWingsMode() == BlockEntityPlatformSign.WINGS_BOTH) {
-				return getOutlineShape2(state, world, pos, context);
+				return VoxelShapes.empty();
 			}
 		}
 		return IBlock.getVoxelShapeByDirection(6.75, 0, 6.75, 9.25, 16, 9.25, facing);

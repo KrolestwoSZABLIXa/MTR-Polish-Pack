@@ -65,24 +65,24 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 			halfW = sign.computeHalfWidth();
 		}
 
-		final double halfWPx = Math.min(24.0, Math.max(8.0, halfW * 16.0));
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
-			// Renderer places wall panel at local -Z (zCenter=-0.455), which maps to z=13.5..16.0 in getVoxelShapeByDirection
-			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 3.0, 13.5, 8.0 + halfWPx, 13.0, 16.0, facing);
+			return IBlock.getVoxelShapeByDirection(0, 2.5, 13.5, 16, 13.5, 16.0, facing);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
-			// Two outer posts only — completely open space underneath the board!
-			final double postPx = (halfW + 0.055f) * 16.0;
-			final VoxelShape leftPost = IBlock.getVoxelShapeByDirection(8.0 - postPx - 1.0, 0, 7.0, 8.0 - postPx + 1.0, 16, 9.0, facing);
-			final VoxelShape rightPost = IBlock.getVoxelShapeByDirection(8.0 + postPx - 1.0, 0, 7.0, 8.0 + postPx + 1.0, 16, 9.0, facing);
-			return VoxelShapes.union(leftPost, rightPost);
+			// Selectable outline inside block bounds (never empty!), while collision is empty so players can walk underneath
+			return IBlock.getVoxelShapeByDirection(0, 0, 7.2, 16, 16, 8.8, facing);
 		} else {
-			// Suspended board (y=0.14..0.76 + struts to 1.0)
-			return IBlock.getVoxelShapeByDirection(8.0 - halfWPx, 2.2, 7.2, 8.0 + halfWPx, 16.0, 8.8, facing);
+			return IBlock.getVoxelShapeByDirection(0, 1.2, 7.2, 16, 16.0, 8.8, facing);
 		}
 	}
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+		final BlockEntity entity = world.getBlockEntity(pos);
+		if (entity != null && entity.data instanceof BlockEntityStationSign) {
+			if (((BlockEntityStationSign) entity.data).getMountType() == BlockEntityStationSign.MOUNT_FREESTANDING) {
+				return VoxelShapes.empty();
+			}
+		}
 		return getOutlineShape2(state, world, pos, context);
 	}
 

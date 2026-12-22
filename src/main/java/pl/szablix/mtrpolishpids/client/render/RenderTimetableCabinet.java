@@ -64,6 +64,8 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 		final int posterBack = entity.getPosterBack();
 		final boolean twoSided = entity.isTwoSided();
 		final int panelCount = entity.getPanelCount();
+		final boolean backlit = entity.isBacklit();
+		final int posterLight = backlit ? GraphicsHolder.getDefaultLight() : light;
 
 		final List<String> mtrRoutes = collectStationRoutes(blockPos, entity.getPlatformFilter(), entity.getRouteFilter());
 		final PKPIpi2TextureManager.DynamicIpi2Texture friezeTex = PKPIpi2TextureManager.getCabinetFriezeTexture(friezeMode, panelCount, stationName, logoText);
@@ -138,15 +140,15 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 			}
 		}
 
-		// 3. Render Glazed Poster(s) per panel
+		// 3. Render Glazed Poster(s) per panel (only interior sheets are backlit when enabled!)
 		for (int p = 0; p < panelCount; p++) {
 			final float pLeft = -halfSpan + p * panelW + (p == 0 ? rail : 0.035f);
 			final float pRight = -halfSpan + (p + 1) * panelW - (p == panelCount - 1 ? rail : 0.035f);
 
 			final PKPIpi2TextureManager.DynamicIpi2Texture frontTex = PKPIpi2TextureManager.getCabinetPosterTexture(posterFront, stationName, mtrRoutes, p);
 			if (frontTex != null) {
-				graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(frontTex.identifier));
-				PKPRenderHelper.drawQuadFront(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, 0xFFFFFFFF, light);
+				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(frontTex.identifier) : MoreRenderLayers.getExterior(frontTex.identifier));
+				PKPRenderHelper.drawQuadFront(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, 0xFFFFFFFF, posterLight);
 			}
 
 			if (twoSided) {
@@ -154,8 +156,8 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 				final int backPage = (panelCount - 1) - p;
 				final PKPIpi2TextureManager.DynamicIpi2Texture backTex = PKPIpi2TextureManager.getCabinetPosterTexture(posterBack, stationName, mtrRoutes, backPage);
 				if (backTex != null) {
-					graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(backTex.identifier));
-					PKPRenderHelper.drawQuadBack(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, 0xFFFFFFFF, light);
+					graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(backTex.identifier) : MoreRenderLayers.getExterior(backTex.identifier));
+					PKPRenderHelper.drawQuadBack(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, 0xFFFFFFFF, posterLight);
 				}
 			}
 		}

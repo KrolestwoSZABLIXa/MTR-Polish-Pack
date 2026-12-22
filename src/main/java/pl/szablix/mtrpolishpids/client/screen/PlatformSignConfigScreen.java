@@ -35,6 +35,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 	private String rightBottom;
 	private boolean showPole;
 	private boolean autoMtr;
+	private boolean backlit;
 
 	private ButtonWidgetExtension buttonMode;
 	private ButtonWidgetExtension buttonWings;
@@ -47,10 +48,11 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 	private final TextFieldWidgetExtension fieldRightBottom;
 	private final CheckboxWidgetExtension checkboxPole;
 	private final CheckboxWidgetExtension checkboxAutoMtr;
+	private final CheckboxWidgetExtension checkboxBacklit;
 	private final ButtonWidgetExtension buttonSave;
 	private final ButtonWidgetExtension buttonCancel;
 
-	public PlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr) {
+	public PlatformSignConfigScreen(BlockPos blockPos, int signMode, int wingsMode, String leftTop, String leftMid, String leftBottom, String rightTop, String rightMid, String rightBottom, boolean showPole, boolean autoMtr, boolean backlit) {
 		super(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"));
 		this.blockPos = blockPos;
 		this.signMode = Math.max(0, Math.min(6, signMode));
@@ -63,6 +65,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		this.rightBottom = rightBottom;
 		this.showPole = showPole;
 		this.autoMtr = autoMtr;
+		this.backlit = backlit;
 
 		fieldLeftTop = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
 		fieldLeftMid = new TextFieldWidgetExtension(0, 0, 0, 18, 8, TextCase.DEFAULT, null, null);
@@ -102,6 +105,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 
 		checkboxPole = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), showPole, checked -> this.showPole = checked);
 		checkboxAutoMtr = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), autoMtr, checked -> this.autoMtr = checked);
+		checkboxBacklit = new CheckboxWidgetExtension(0, 0, 0, 20, TextHelper.literal(""), backlit, checked -> this.backlit = checked);
 
 		buttonSave = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.mtr_polish_pack.save"), button -> {
 			final String lt = safeVal(fieldLeftTop.getText2(), "1");
@@ -112,6 +116,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 			final String rb = safeVal(fieldRightBottom.getText2(), "A");
 			final boolean pole = checkboxPole.isChecked2();
 			final boolean auto = checkboxAutoMtr.isChecked2();
+			final boolean bl = checkboxBacklit.isChecked2();
 
 			final BlockEntity entity = MinecraftClient.getInstance().getWorldMapped().getBlockEntity(blockPos);
 			if (entity != null && entity.data instanceof BlockEntityPlatformSign) {
@@ -126,8 +131,9 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 				signEntity.setRightBottom(rb);
 				signEntity.setShowPole(pole);
 				signEntity.setAutoMtr(auto);
+				signEntity.setBacklit(bl);
 			}
-			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdatePlatformSign(blockPos, this.signMode, this.wingsMode, lt, lm, lb, rt, rm, rb, pole, auto));
+			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdatePlatformSign(blockPos, this.signMode, this.wingsMode, lt, lm, lb, rt, rm, rb, pole, auto, bl));
 			onClose2();
 		});
 		buttonCancel = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.cancel"), button -> onClose2());
@@ -193,34 +199,37 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		addChild(new ClickableWidget(fieldRightBottom));
 		addChild(new ClickableWidget(checkboxPole));
 		addChild(new ClickableWidget(checkboxAutoMtr));
+		addChild(new ClickableWidget(checkboxBacklit));
 		addChild(new ClickableWidget(buttonSave));
 		addChild(new ClickableWidget(buttonCancel));
 
 		final int centerX = width / 2;
 		final int centerY = height / 2;
 
-		IDrawing.setPositionAndWidth(buttonMode, centerX - 135, centerY - 94, 165);
-		IDrawing.setPositionAndWidth(buttonWings, centerX + 35, centerY - 94, 100);
-		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX - 135, centerY - 70, 270);
+		IDrawing.setPositionAndWidth(buttonMode, centerX - 135, centerY - 102, 165);
+		IDrawing.setPositionAndWidth(buttonWings, centerX + 35, centerY - 102, 100);
+		IDrawing.setPositionAndWidth(buttonFetchMtr, centerX - 135, centerY - 78, 270);
 
-		IDrawing.setPositionAndWidth(fieldLeftTop, centerX - 135, centerY - 32, 120);
-		IDrawing.setPositionAndWidth(fieldLeftMid, centerX - 135, centerY - 2, 120);
-		IDrawing.setPositionAndWidth(fieldLeftBottom, centerX - 135, centerY + 28, 120);
+		IDrawing.setPositionAndWidth(fieldLeftTop, centerX - 135, centerY - 40, 120);
+		IDrawing.setPositionAndWidth(fieldLeftMid, centerX - 135, centerY - 10, 120);
+		IDrawing.setPositionAndWidth(fieldLeftBottom, centerX - 135, centerY + 20, 120);
 
-		IDrawing.setPositionAndWidth(fieldRightTop, centerX + 15, centerY - 32, 120);
-		IDrawing.setPositionAndWidth(fieldRightMid, centerX + 15, centerY - 2, 120);
-		IDrawing.setPositionAndWidth(fieldRightBottom, centerX + 15, centerY + 28, 120);
+		IDrawing.setPositionAndWidth(fieldRightTop, centerX + 15, centerY - 40, 120);
+		IDrawing.setPositionAndWidth(fieldRightMid, centerX + 15, centerY - 10, 120);
+		IDrawing.setPositionAndWidth(fieldRightBottom, centerX + 15, centerY + 20, 120);
 
-		IDrawing.setPositionAndWidth(checkboxPole, centerX - 135, centerY + 54, 20);
-		IDrawing.setPositionAndWidth(checkboxAutoMtr, centerX + 15, centerY + 54, 20);
+		IDrawing.setPositionAndWidth(checkboxPole, centerX - 135, centerY + 46, 20);
+		IDrawing.setPositionAndWidth(checkboxAutoMtr, centerX + 15, centerY + 46, 20);
+		IDrawing.setPositionAndWidth(checkboxBacklit, centerX - 135, centerY + 70, 20);
 
-		IDrawing.setPositionAndWidth(buttonSave, centerX - 135, centerY + 82, 130);
-		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 82, 130);
+		IDrawing.setPositionAndWidth(buttonSave, centerX - 135, centerY + 96, 130);
+		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 96, 130);
 
 		buttonMode.setMessage2(Text.cast(TextHelper.translatable(getModeKey())));
 		buttonWings.setMessage2(Text.cast(TextHelper.translatable(getWingsKey())));
 		checkboxPole.setChecked(showPole);
 		checkboxAutoMtr.setChecked(autoMtr);
+		checkboxBacklit.setChecked(backlit);
 
 		initField(fieldLeftTop, leftTop);
 		initField(fieldLeftMid, leftMid);
@@ -283,7 +292,7 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		final boolean hasLeft = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) || (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_LEFT);
 		final boolean hasRight = (signMode == BlockEntityPlatformSign.MODE_WIDE_PNT) || (wingsMode == BlockEntityPlatformSign.WINGS_BOTH || wingsMode == BlockEntityPlatformSign.WINGS_RIGHT);
 
-		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"), centerX, centerY - 112, -1);
+		graphicsHolder.drawCenteredText(TextHelper.translatable("gui.mtr_polish_pack.platform_sign_title"), centerX, centerY - 118, -1);
 
 		final String l1Key;
 		final String l2Key;
@@ -306,28 +315,29 @@ public class PlatformSignConfigScreen extends ScreenExtension {
 		}
 
 		if (hasLeft) {
-			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_left"), centerX - 135, centerY - 48, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
-			graphicsHolder.drawText(TextHelper.translatable(l1Key), centerX - 135, centerY - 41, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_left"), centerX - 135, centerY - 56, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable(l1Key), centerX - 135, centerY - 49, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			if (rows >= 2) {
-				graphicsHolder.drawText(TextHelper.translatable(l2Key), centerX - 135, centerY - 11, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+				graphicsHolder.drawText(TextHelper.translatable(l2Key), centerX - 135, centerY - 19, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			}
 			if (rows >= 3) {
-				graphicsHolder.drawText(TextHelper.translatable(l3Key), centerX - 135, centerY + 19, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+				graphicsHolder.drawText(TextHelper.translatable(l3Key), centerX - 135, centerY + 11, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			}
 		}
 		if (hasRight) {
-			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_right"), centerX + 15, centerY - 48, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
-			graphicsHolder.drawText(TextHelper.translatable(l1Key), centerX + 15, centerY - 41, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.side_right"), centerX + 15, centerY - 56, 0xFF77BBFF, false, GraphicsHolder.getDefaultLight());
+			graphicsHolder.drawText(TextHelper.translatable(l1Key), centerX + 15, centerY - 49, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			if (rows >= 2) {
-				graphicsHolder.drawText(TextHelper.translatable(l2Key), centerX + 15, centerY - 11, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+				graphicsHolder.drawText(TextHelper.translatable(l2Key), centerX + 15, centerY - 19, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			}
 			if (rows >= 3) {
-				graphicsHolder.drawText(TextHelper.translatable(l3Key), centerX + 15, centerY + 19, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
+				graphicsHolder.drawText(TextHelper.translatable(l3Key), centerX + 15, centerY + 11, 0xFFA0A0A0, false, GraphicsHolder.getDefaultLight());
 			}
 		}
 
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.show_pole"), centerX - 112, centerY + 60, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
-		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.auto_mtr_tracks"), centerX + 38, centerY + 60, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.show_pole"), centerX - 112, centerY + 52, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.auto_mtr_tracks"), centerX + 38, centerY + 52, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
+		graphicsHolder.drawText(TextHelper.translatable("gui.mtr_polish_pack.backlit_option"), centerX - 112, centerY + 76, 0xFFFFFFFF, false, GraphicsHolder.getDefaultLight());
 
 		super.render(graphicsHolder, mouseX, mouseY, tickDelta);
 	}
