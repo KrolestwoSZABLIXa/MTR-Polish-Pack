@@ -1009,7 +1009,7 @@ public final class PKPIpi2TextureManager {
 	public static DynamicIpi2Texture getTkDirectionTexture(String rawLeft, String rawRight) {
 		final String left = rawLeft == null ? "" : rawLeft.trim();
 		final String right = rawRight == null ? "" : rawRight.trim();
-		final String key = "tk_v1_" + left + "|" + right;
+		final String key = "tk_v2_" + left + "|" + right;
 
 		final DynamicIpi2Texture existing = CACHE.get(key);
 		if (existing != null) {
@@ -1045,50 +1045,99 @@ public final class PKPIpi2TextureManager {
 		g.setFont(dFont);
 		g.drawString("direction", (w - dFm.stringWidth("direction")) / 2.0f, dY);
 
-		// Bottom white strip destinations
+		// Bottom white strip destinations (Ipi-2 § 18: multiple cities stacked vertically with smaller font)
 		final int whiteH = h - navyH;
 		final int padX = 48;
 		final int arrowSize = 112;
 		final int arrowGap = 30;
-		final boolean hasLeft = !left.isEmpty();
-		final boolean hasRight = !right.isEmpty();
+		final List<String> leftLines = splitTkCities(left);
+		final List<String> rightLines = splitTkCities(right);
+		final boolean hasLeft = !leftLines.isEmpty();
+		final boolean hasRight = !rightLines.isEmpty();
 		final int maxHalfW = (hasLeft && hasRight) ? (w / 2 - padX - arrowSize - arrowGap - 36) : (w - padX * 2 - arrowSize - arrowGap);
 
 		if (hasLeft) {
 			drawIpi2Arrow(g, 0, padX, navyH + (whiteH - arrowSize) / 2, arrowSize, RAL_5003_NAVY);
-			final Font lBase = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, left);
-			float lSize = 84f;
-			Font lFont = lBase.deriveFont(Font.PLAIN, lSize);
-			FontMetrics lFm = g.getFontMetrics(lFont);
-			while (lFm.stringWidth(left) > maxHalfW && lSize > 34f) {
-				lSize -= 4f;
-				lFont = lBase.deriveFont(Font.PLAIN, lSize);
-				lFm = g.getFontMetrics(lFont);
-			}
-			g.setColor(RAL_5003_NAVY);
-			final float ly = navyH + (whiteH - (lFm.getAscent() + lFm.getDescent())) / 2.0f + lFm.getAscent() - 2f;
-			drawSemiboldString(g, lFont, left, padX + arrowSize + arrowGap, ly, 0.036f);
+			drawTkCityColumn(g, leftLines, padX + arrowSize + arrowGap, maxHalfW, navyH, whiteH, true);
 		}
 
 		if (hasRight) {
 			final int rArrowX = w - padX - arrowSize;
 			drawIpi2Arrow(g, 1, rArrowX, navyH + (whiteH - arrowSize) / 2, arrowSize, RAL_5003_NAVY);
-			final Font rBase = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, right);
-			float rSize = 84f;
-			Font rFont = rBase.deriveFont(Font.PLAIN, rSize);
-			FontMetrics rFm = g.getFontMetrics(rFont);
-			while (rFm.stringWidth(right) > maxHalfW && rSize > 34f) {
-				rSize -= 4f;
-				rFont = rBase.deriveFont(Font.PLAIN, rSize);
-				rFm = g.getFontMetrics(rFont);
-			}
-			g.setColor(RAL_5003_NAVY);
-			final float ry = navyH + (whiteH - (rFm.getAscent() + rFm.getDescent())) / 2.0f + rFm.getAscent() - 2f;
-			drawSemiboldString(g, rFont, right, rArrowX - arrowGap - rFm.stringWidth(right), ry, 0.036f);
+			drawTkCityColumn(g, rightLines, rArrowX - arrowGap, maxHalfW, navyH, whiteH, false);
 		}
 
 		g.dispose();
 		return registerTexture(key, img, w, h);
+	}
+
+	private static List<String> splitTkCities(String raw) {
+		final List<String> result = new ArrayList<>();
+		if (raw == null || raw.trim().isEmpty()) {
+			return result;
+		}
+		for (String part : raw.split("[,;\\n]+")) {
+			final String trimmed = part.trim();
+			if (!trimmed.isEmpty()) {
+				result.add(trimmed);
+				if (result.size() >= 3) {
+					break;
+				}
+			}
+		}
+		return result;
+	}
+
+	private static void drawTkCityColumn(Graphics2D g, List<String> lines, int anchorX, int maxW, int bandY, int bandH, boolean leftAlign) {
+		if (lines.isEmpty()) {
+			return;
+		}
+		final String joined = String.join(" ", lines);
+		final Font base = resolveBaseFont(FONT_MYRIAD_REGULAR, FONT_ROBOTO_MEDIUM, joined);
+
+		float fontSize;
+		final float minSize;
+		final int lineGap;
+		if (lines.size() == 1) {
+			fontSize = 84f;
+			minSize = 36f;
+			lineGap = 0;
+		} else if (lines.size() == 2) {
+			fontSize = 62f;
+			minSize = 30f;
+			lineGap = 10;
+		} else {
+			fontSize = 46f;
+			minSize = 24f;
+			lineGap = 6;
+		}
+
+		Font font = base.deriveFont(Font.PLAIN, fontSize);
+		FontMetrics fm = g.getFontMetrics(font);
+		while (fontSize > minSize) {
+			int widest = 0;
+			for (String line : lines) {
+				widest = Math.max(widest, fm.stringWidth(line));
+			}
+			final int totalH = lines.size() * fm.getAscent() + (lines.size() - 1) * (fm.getDescent() + lineGap);
+			if (widest <= maxW && totalH <= bandH - 20) {
+				break;
+			}
+			fontSize -= 3f;
+			font = base.deriveFont(Font.PLAIN, fontSize);
+			fm = g.getFontMetrics(font);
+		}
+
+		g.setColor(RAL_5003_NAVY);
+		final int lineStep = fm.getAscent() + fm.getDescent() + lineGap;
+		final int blockH = lines.size() * fm.getAscent() + (lines.size() - 1) * (fm.getDescent() + lineGap);
+		float curY = bandY + (bandH - blockH) / 2.0f + fm.getAscent() - 2f;
+
+		for (String line : lines) {
+			final float x = leftAlign ? anchorX : (anchorX - fm.stringWidth(line));
+			drawSemiboldString(g, font, line, x, curY, 0.036f);
+			curY += lineStep;
+		}
 	}
 
 	/**
