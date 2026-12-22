@@ -55,25 +55,32 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 	}
 
 	@Override
+	public void onBreak2(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+		if (!world.isClient()) {
+			final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+			BlockSignHitboxPart.syncUpperHitboxes(world, pos, facing, false);
+		}
+		super.onBreak2(world, pos, state, player);
+	}
+
+	@Override
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		int mountType = BlockEntityStationSign.MOUNT_SUSPENDED;
-		float halfW = 1.50f;
 		final BlockEntity entity = world.getBlockEntity(pos);
 		if (entity != null && entity.data instanceof BlockEntityStationSign) {
-			final BlockEntityStationSign sign = (BlockEntityStationSign) entity.data;
-			mountType = sign.getMountType();
-			halfW = sign.computeHalfWidth();
+			mountType = ((BlockEntityStationSign) entity.data).getMountType();
 		}
 
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
 			return IBlock.getVoxelShapeByDirection(0, 2.5, 13.5, 16, 13.5, 16.0, facing);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
-			// Exact unclamped hitbox directly on the two flush outer posts — 100% open underneath!
-			final double postPx = (halfW + 0.055) * 16.0;
-			final VoxelShape post1 = PKPShapeHelper.createRotatedBox(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
-			final VoxelShape post2 = PKPShapeHelper.createRotatedBox(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
-			return VoxelShapes.union(post1, post2);
+			// Hitbox lives on the upper board itself (pkp_sign_part at y+2)!
+			if (world.getBlockState(pos.up(2)).isOf(MTRPolishPIDS.BLOCK_SIGN_HITBOX_PART.get())) {
+				return VoxelShapes.empty();
+			}
+			// Fallback tiny clickable spot only for legacy already-placed signs before first brush click
+			return IBlock.getVoxelShapeByDirection(4, 0, 7, 12, 4, 9, facing);
 		} else {
 			return IBlock.getVoxelShapeByDirection(0, 1.2, 7.2, 16, 16.0, 8.8, facing);
 		}
@@ -81,6 +88,12 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+		final BlockEntity entity = world.getBlockEntity(pos);
+		if (entity != null && entity.data instanceof BlockEntityStationSign) {
+			if (((BlockEntityStationSign) entity.data).getMountType() == BlockEntityStationSign.MOUNT_FREESTANDING) {
+				return VoxelShapes.empty();
+			}
+		}
 		return getOutlineShape2(state, world, pos, context);
 	}
 

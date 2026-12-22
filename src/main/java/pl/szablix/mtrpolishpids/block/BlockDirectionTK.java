@@ -57,6 +57,15 @@ public class BlockDirectionTK extends BlockExtension implements DirectionHelper,
 	}
 
 	@Override
+	public void onBreak2(World world, BlockPos pos, BlockState state, PlayerEntity player) {
+		if (!world.isClient()) {
+			final Direction facing = IBlock.getStatePropertySafe(state, FACING);
+			BlockSignHitboxPart.syncUpperHitboxes(world, pos, facing, false);
+		}
+		super.onBreak2(world, pos, state, player);
+	}
+
+	@Override
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		int mount = BlockEntityDirectionTK.MOUNT_SUSPENDED;
@@ -67,17 +76,22 @@ public class BlockDirectionTK extends BlockExtension implements DirectionHelper,
 		if (mount == BlockEntityDirectionTK.MOUNT_WALL) {
 			return IBlock.getVoxelShapeByDirection(0, 1.5, 13.5, 16, 14.5, 16.0, facing);
 		} else if (mount == BlockEntityDirectionTK.MOUNT_FREESTANDING) {
-			// Exact unclamped hitbox directly on the two flush outer posts
-			final double postPx = (1.50 + 0.055) * 16.0;
-			final VoxelShape post1 = PKPShapeHelper.createRotatedBox(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
-			final VoxelShape post2 = PKPShapeHelper.createRotatedBox(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
-			return VoxelShapes.union(post1, post2);
+			if (world.getBlockState(pos.up(2)).isOf(MTRPolishPIDS.BLOCK_SIGN_HITBOX_PART.get())) {
+				return VoxelShapes.empty();
+			}
+			return IBlock.getVoxelShapeByDirection(4, 0, 7, 12, 4, 9, facing);
 		}
 		return IBlock.getVoxelShapeByDirection(0, 0.5, 7.2, 16, 16.0, 8.8, facing);
 	}
 
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+		final BlockEntity entity = world.getBlockEntity(pos);
+		if (entity != null && entity.data instanceof BlockEntityDirectionTK) {
+			if (((BlockEntityDirectionTK) entity.data).getMountType() == BlockEntityDirectionTK.MOUNT_FREESTANDING) {
+				return VoxelShapes.empty();
+			}
+		}
 		return getOutlineShape2(state, world, pos, context);
 	}
 

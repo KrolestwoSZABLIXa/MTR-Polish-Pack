@@ -7,6 +7,7 @@ import pl.szablix.mtrpolishpids.block.BlockPKPPIDS;
 import pl.szablix.mtrpolishpids.block.BlockPidsCrossbar;
 import pl.szablix.mtrpolishpids.block.BlockPidsMountExtension;
 import pl.szablix.mtrpolishpids.block.BlockPlatformSign;
+import pl.szablix.mtrpolishpids.block.BlockSignHitboxPart;
 import pl.szablix.mtrpolishpids.block.BlockStationSign;
 import pl.szablix.mtrpolishpids.block.BlockSupportPole;
 import pl.szablix.mtrpolishpids.block.BlockTimetableCabinet;
@@ -143,6 +144,11 @@ public class MTRPolishPIDS implements ModInitializer {
 			new Identifier(MOD_ID, "pkp_direction_tk"),
 			BlockEntityDirectionTK::new,
 			BLOCK_DIRECTION_TK::get
+	);
+
+	public static final BlockRegistryObject BLOCK_SIGN_HITBOX_PART = REGISTRY.registerBlock(
+			new Identifier(MOD_ID, "pkp_sign_part"),
+			() -> new Block(new BlockSignHitboxPart())
 	);
 
 	@Override
