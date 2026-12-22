@@ -35,8 +35,8 @@ public final class PKPClientPacketHelper {
 		MinecraftClient.getInstance().openScreen(new Screen(new PlatformSignConfigScreen(blockPos, signMode, wingsMode, leftTop, leftMid, leftBottom, rightTop, rightMid, rightBottom, showPole, autoMtr, backlit, selectedPlatformId)));
 	}
 
-	public static void openTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit, boolean showTrainIcon, long routeMapPlatformId) {
-		MinecraftClient.getInstance().openScreen(new Screen(new TimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter, backlit, showTrainIcon, routeMapPlatformId)));
+	public static void openTimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit, boolean showTrainIcon, long routeMapPlatformId, long routeMapPlatformBackId) {
+		MinecraftClient.getInstance().openScreen(new Screen(new TimetableCabinetConfigScreen(blockPos, stationName, logoText, friezeMode, posterFront, posterBack, twoSided, panelCount, platformFilter, routeFilter, backlit, showTrainIcon, routeMapPlatformId, routeMapPlatformBackId)));
 	}
 
 	public static void openDirectionSignConfigScreen(BlockPos blockPos, int preset, int arrowDir, String mainText, String subText, int mountType, boolean backlit, boolean showTrainIcon) {

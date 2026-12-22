@@ -40,9 +40,11 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 	private boolean backlit;
 	private boolean showTrainIcon;
 	private long routeMapPlatformId;
+	private long routeMapPlatformBackId;
 
 	private final List<Platform> stationPlatforms;
-	private int routeMapPlatformIndex = -1; // -1 = Auto (first/nearest)
+	private int routeMapFrontIndex = -1;
+	private int routeMapBackIndex = -1;
 
 	private final TextFieldWidgetExtension fieldStationName;
 	private final ButtonWidgetExtension buttonFetchMtr;
@@ -52,14 +54,15 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 	private final TextFieldWidgetExtension fieldRouteFilter;
 	private ButtonWidgetExtension buttonPosterFront;
 	private ButtonWidgetExtension buttonPosterBack;
-	private ButtonWidgetExtension buttonRouteMapPlatform;
+	private ButtonWidgetExtension buttonRouteMapFront;
+	private ButtonWidgetExtension buttonRouteMapBack;
 	private final CheckboxWidgetExtension checkboxTwoSided;
 	private final CheckboxWidgetExtension checkboxBacklit;
 	private final CheckboxWidgetExtension checkboxTrainIcon;
 	private final ButtonWidgetExtension buttonSave;
 	private final ButtonWidgetExtension buttonCancel;
 
-	public TimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit, boolean showTrainIcon, long routeMapPlatformId) {
+	public TimetableCabinetConfigScreen(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit, boolean showTrainIcon, long routeMapPlatformId, long routeMapPlatformBackId) {
 		super(TextHelper.translatable("gui.mtr_polish_pack.cabinet_title"));
 		this.blockPos = blockPos;
 		this.stationName = stationName;
@@ -74,14 +77,16 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 		this.backlit = backlit;
 		this.showTrainIcon = showTrainIcon;
 		this.routeMapPlatformId = routeMapPlatformId;
+		this.routeMapPlatformBackId = routeMapPlatformBackId;
 
 		this.stationPlatforms = RenderPlatformSign.getStationPlatforms(blockPos);
-		if (routeMapPlatformId != 0L) {
-			for (int i = 0; i < stationPlatforms.size(); i++) {
-				if (stationPlatforms.get(i).getId() == routeMapPlatformId) {
-					routeMapPlatformIndex = i;
-					break;
-				}
+		for (int i = 0; i < stationPlatforms.size(); i++) {
+			final long id = stationPlatforms.get(i).getId();
+			if (routeMapPlatformId != 0L && id == routeMapPlatformId) {
+				routeMapFrontIndex = i;
+			}
+			if (routeMapPlatformBackId != 0L && id == routeMapPlatformBackId) {
+				routeMapBackIndex = i;
 			}
 		}
 
@@ -118,11 +123,8 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 			this.buttonPosterBack.setMessage2(Text.cast(TextHelper.translatable(getPosterKey(false, this.posterBack))));
 			updateMapButtonVisibility();
 		});
-		buttonRouteMapPlatform = new ButtonWidgetExtension(0, 0, 0, 20, getRouteMapPlatformLabel(), button -> {
-			// Preserve current text fields before opening picker
-			this.stationName = fieldStationName.getText2();
-			this.platformFilter = fieldPlatformFilter.getText2();
-			this.routeFilter = fieldRouteFilter.getText2();
+		buttonRouteMapFront = new ButtonWidgetExtension(0, 0, 0, 20, getRouteMapLabel(true), button -> {
+			saveFieldsToState();
 			MinecraftClient.getInstance().openScreen(new Screen(new PlatformPickerScreen(
 					this,
 					stationPlatforms,
@@ -130,7 +132,20 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 					"gui.mtr_polish_pack.route_map_platform_auto",
 					picked -> {
 						this.routeMapPlatformId = picked == null ? 0L : picked.getId();
-						this.routeMapPlatformIndex = picked == null ? -1 : stationPlatforms.indexOf(picked);
+						this.routeMapFrontIndex = picked == null ? -1 : stationPlatforms.indexOf(picked);
+					}
+			)));
+		});
+		buttonRouteMapBack = new ButtonWidgetExtension(0, 0, 0, 20, getRouteMapLabel(false), button -> {
+			saveFieldsToState();
+			MinecraftClient.getInstance().openScreen(new Screen(new PlatformPickerScreen(
+					this,
+					stationPlatforms,
+					this.routeMapPlatformBackId,
+					"gui.mtr_polish_pack.route_map_platform_auto",
+					picked -> {
+						this.routeMapPlatformBackId = picked == null ? 0L : picked.getId();
+						this.routeMapBackIndex = picked == null ? -1 : stationPlatforms.indexOf(picked);
 					}
 			)));
 		});
@@ -168,29 +183,55 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 				cab.setBacklit(bl);
 				cab.setShowTrainIcon(icon);
 				cab.setRouteMapPlatformId(this.routeMapPlatformId);
+				cab.setRouteMapPlatformBackId(this.routeMapPlatformBackId);
 			}
-			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdateTimetableCabinet(blockPos, name, this.logoText, this.friezeMode, this.posterFront, this.posterBack, ts, this.panelCount, pFilter, rFilter, bl, icon, this.routeMapPlatformId));
+			MTRPolishPIDSClient.REGISTRY_CLIENT.sendPacketToServer(new PacketUpdateTimetableCabinet(blockPos, name, this.logoText, this.friezeMode, this.posterFront, this.posterBack, ts, this.panelCount, pFilter, rFilter, bl, icon, this.routeMapPlatformId, this.routeMapPlatformBackId));
 			onClose2();
 		});
 		buttonCancel = new ButtonWidgetExtension(0, 0, 0, 20, TextHelper.translatable("gui.cancel"), button -> onClose2());
 	}
 
-	private boolean usesRouteMap() {
-		final boolean frontMap = (posterFront == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP || posterFront == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP);
-		final boolean backMap = twoSided && (posterBack == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP || posterBack == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP);
-		return frontMap || backMap;
+	private void saveFieldsToState() {
+		this.stationName = fieldStationName.getText2();
+		this.platformFilter = fieldPlatformFilter.getText2();
+		this.routeFilter = fieldRouteFilter.getText2();
+	}
+
+	private boolean frontUsesRouteMap() {
+		return posterFront == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP || posterFront == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP;
+	}
+
+	private boolean backUsesRouteMap() {
+		return twoSided && (posterBack == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP || posterBack == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP);
 	}
 
 	private void updateMapButtonVisibility() {
-		buttonRouteMapPlatform.visible = usesRouteMap();
+		final boolean showFront = frontUsesRouteMap();
+		final boolean showBack = backUsesRouteMap();
+		final int centerX = width / 2;
+		final int centerY = height / 2;
+		final int y = centerY + 74;
+
+		if (showFront && showBack) {
+			IDrawing.setPositionAndWidth(buttonRouteMapFront, centerX - 130, y, 128);
+			IDrawing.setPositionAndWidth(buttonRouteMapBack, centerX + 2, y, 128);
+		} else if (showFront) {
+			IDrawing.setPositionAndWidth(buttonRouteMapFront, centerX - 130, y, 260);
+		} else if (showBack) {
+			IDrawing.setPositionAndWidth(buttonRouteMapBack, centerX - 130, y, 260);
+		}
+		buttonRouteMapFront.visible = showFront;
+		buttonRouteMapBack.visible = showBack;
 	}
 
-	private MutableText getRouteMapPlatformLabel() {
-		if (routeMapPlatformIndex >= 0 && routeMapPlatformIndex < stationPlatforms.size()) {
-			final String name = stationPlatforms.get(routeMapPlatformIndex).getName();
-			return TextHelper.translatable("gui.mtr_polish_pack.route_map_platform_selected", name == null || name.isEmpty() ? "?" : name);
+	private MutableText getRouteMapLabel(boolean front) {
+		final int idx = front ? routeMapFrontIndex : routeMapBackIndex;
+		final String prefixKey = front ? "gui.mtr_polish_pack.route_map_front_" : "gui.mtr_polish_pack.route_map_back_";
+		if (idx >= 0 && idx < stationPlatforms.size()) {
+			final String name = stationPlatforms.get(idx).getName();
+			return TextHelper.translatable(prefixKey + "selected", name == null || name.isEmpty() ? "?" : name);
 		}
-		return TextHelper.translatable("gui.mtr_polish_pack.route_map_platform_auto");
+		return TextHelper.translatable(prefixKey + "auto");
 	}
 
 	private String getFriezeKey() {
@@ -240,7 +281,8 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 		addChild(new ClickableWidget(checkboxBacklit));
 		addChild(new ClickableWidget(checkboxTrainIcon));
 		addChild(new ClickableWidget(buttonPosterBack));
-		addChild(new ClickableWidget(buttonRouteMapPlatform));
+		addChild(new ClickableWidget(buttonRouteMapFront));
+		addChild(new ClickableWidget(buttonRouteMapBack));
 		addChild(new ClickableWidget(buttonSave));
 		addChild(new ClickableWidget(buttonCancel));
 
@@ -261,7 +303,6 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 		IDrawing.setPositionAndWidth(checkboxBacklit, centerX + 5, centerY + 6, 20);
 		IDrawing.setPositionAndWidth(checkboxTrainIcon, centerX - 130, centerY + 28, 20);
 		IDrawing.setPositionAndWidth(buttonPosterBack, centerX - 130, centerY + 52, 260);
-		IDrawing.setPositionAndWidth(buttonRouteMapPlatform, centerX - 130, centerY + 74, 260);
 
 		IDrawing.setPositionAndWidth(buttonSave, centerX - 130, centerY + 100, 125);
 		IDrawing.setPositionAndWidth(buttonCancel, centerX + 5, centerY + 100, 125);
@@ -270,7 +311,8 @@ public class TimetableCabinetConfigScreen extends ScreenExtension {
 		buttonPanelCount.setMessage2(Text.cast(TextHelper.translatable(getPanelCountKey())));
 		buttonPosterFront.setMessage2(Text.cast(TextHelper.translatable(getPosterKey(true, posterFront))));
 		buttonPosterBack.setMessage2(Text.cast(TextHelper.translatable(getPosterKey(false, posterBack))));
-		buttonRouteMapPlatform.setMessage2(Text.cast(getRouteMapPlatformLabel()));
+		buttonRouteMapFront.setMessage2(Text.cast(getRouteMapLabel(true)));
+		buttonRouteMapBack.setMessage2(Text.cast(getRouteMapLabel(false)));
 		checkboxTwoSided.setChecked(twoSided);
 		checkboxBacklit.setChecked(backlit);
 		checkboxTrainIcon.setChecked(showTrainIcon);
