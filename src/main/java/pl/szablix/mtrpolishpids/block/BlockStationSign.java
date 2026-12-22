@@ -58,21 +58,21 @@ public class BlockStationSign extends BlockExtension implements DirectionHelper,
 	public VoxelShape getOutlineShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 		int mountType = BlockEntityStationSign.MOUNT_SUSPENDED;
-		float postOffset = 0.95f;
+		float halfW = 1.50f;
 		final BlockEntity entity = world.getBlockEntity(pos);
 		if (entity != null && entity.data instanceof BlockEntityStationSign) {
 			final BlockEntityStationSign sign = (BlockEntityStationSign) entity.data;
 			mountType = sign.getMountType();
-			postOffset = sign.computePostOffset();
+			halfW = sign.computeHalfWidth();
 		}
 
 		if (mountType == BlockEntityStationSign.MOUNT_WALL) {
 			return IBlock.getVoxelShapeByDirection(0, 2.5, 13.5, 16, 13.5, 16.0, facing);
 		} else if (mountType == BlockEntityStationSign.MOUNT_FREESTANDING) {
-			// Exact CitySign-style 2-post hitbox: solid & clickable ONLY on the 2 posts, 100% open in the middle!
-			final double offsetPx = postOffset * 16.0;
-			final VoxelShape post1 = IBlock.getVoxelShapeByDirection(8.0 - offsetPx - 1.0, 0, 6.5, 8.0 - offsetPx + 1.0, 16, 9.5, facing);
-			final VoxelShape post2 = IBlock.getVoxelShapeByDirection(8.0 + offsetPx - 1.0, 0, 6.5, 8.0 + offsetPx + 1.0, 16, 9.5, facing);
+			// Exact unclamped hitbox directly on the two flush outer posts — 100% open underneath!
+			final double postPx = (halfW + 0.055) * 16.0;
+			final VoxelShape post1 = PKPShapeHelper.createRotatedBox(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
+			final VoxelShape post2 = PKPShapeHelper.createRotatedBox(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
 			return VoxelShapes.union(post1, post2);
 		} else {
 			return IBlock.getVoxelShapeByDirection(0, 1.2, 7.2, 16, 16.0, 8.8, facing);

@@ -67,10 +67,10 @@ public class BlockDirectionTK extends BlockExtension implements DirectionHelper,
 		if (mount == BlockEntityDirectionTK.MOUNT_WALL) {
 			return IBlock.getVoxelShapeByDirection(0, 1.5, 13.5, 16, 14.5, 16.0, facing);
 		} else if (mount == BlockEntityDirectionTK.MOUNT_FREESTANDING) {
-			// Exact CitySign-style 2-post hitbox at ±1.05m (open in the middle!)
-			final double offsetPx = 1.05 * 16.0;
-			final VoxelShape post1 = IBlock.getVoxelShapeByDirection(8.0 - offsetPx - 1.0, 0, 6.5, 8.0 - offsetPx + 1.0, 16, 9.5, facing);
-			final VoxelShape post2 = IBlock.getVoxelShapeByDirection(8.0 + offsetPx - 1.0, 0, 6.5, 8.0 + offsetPx + 1.0, 16, 9.5, facing);
+			// Exact unclamped hitbox directly on the two flush outer posts
+			final double postPx = (1.50 + 0.055) * 16.0;
+			final VoxelShape post1 = PKPShapeHelper.createRotatedBox(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
+			final VoxelShape post2 = PKPShapeHelper.createRotatedBox(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
 			return VoxelShapes.union(post1, post2);
 		}
 		return IBlock.getVoxelShapeByDirection(0, 0.5, 7.2, 16, 16.0, 8.8, facing);

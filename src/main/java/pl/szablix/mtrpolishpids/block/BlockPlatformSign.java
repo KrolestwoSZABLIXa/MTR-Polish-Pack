@@ -75,10 +75,10 @@ public class BlockPlatformSign extends BlockExtension implements DirectionHelper
 
 		if (mode == BlockEntityPlatformSign.MODE_WIDE_PNT) {
 			if (wings == BlockEntityPlatformSign.WINGS_BOTH) {
-				// Exact CitySign-style 2-post hitbox at ±1.05m (within [-16, 32], open in center!)
-				final double offsetPx = 1.05 * 16.0;
-				final VoxelShape post1 = IBlock.getVoxelShapeByDirection(8.0 - offsetPx - 1.0, 0, 6.5, 8.0 - offsetPx + 1.0, 16, 9.5, facing);
-				final VoxelShape post2 = IBlock.getVoxelShapeByDirection(8.0 + offsetPx - 1.0, 0, 6.5, 8.0 + offsetPx + 1.0, 16, 9.5, facing);
+				// Exact unclamped hitbox directly on the two flush outer posts
+				final double postPx = (1.48 + 0.055) * 16.0;
+				final VoxelShape post1 = PKPShapeHelper.createRotatedBox(8.0 - postPx - 1.0, 0, 6.8, 8.0 - postPx + 1.0, 16, 9.2, facing);
+				final VoxelShape post2 = PKPShapeHelper.createRotatedBox(8.0 + postPx - 1.0, 0, 6.8, 8.0 + postPx + 1.0, 16, 9.2, facing);
 				return VoxelShapes.union(post1, post2);
 			} else if (wings == BlockEntityPlatformSign.WINGS_LEFT) {
 				return IBlock.getVoxelShapeByDirection(0, 1.5, 7.2, 16, 16, 8.8, facing);
