@@ -102,7 +102,6 @@
 	"gui.mtr_polish_pack.dir_sub_custom": "Napis angielski (kursywa):",
 	"gui.mtr_polish_pack.show_train_icon": "Piktogram pociągu PKP",
 	"gui.mtr_polish_pack.tk_title": "Ustawienia tablicy kierunku pociągów TK (Ipi-2)",
-	"gui.mtr_polish_pack.tk_fetch_mtr": "Zaczytaj kierunki ze stacji MTR",
-	"gui.mtr_polish_pack.tk_left_cities": "Kierunek w lewo (←):",
-	"gui.mtr_polish_pack.tk_right_cities": "Kierunek w prawo (→):"
+	"gui.mtr_polish_pack.tk_left_cities": "Lewa strona (←)",
+	"gui.mtr_polish_pack.tk_right_cities": "Prawa strona (→)"
 }
