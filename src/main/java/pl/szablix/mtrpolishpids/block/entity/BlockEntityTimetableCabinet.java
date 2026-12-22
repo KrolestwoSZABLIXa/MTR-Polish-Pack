@@ -29,6 +29,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private static final String KEY_BACKLIT = "backlit";
 	private static final String KEY_SHOW_TRAIN_ICON = "show_train_icon";
 	private static final String KEY_ROUTE_MAP_PLATFORM_ID = "route_map_platform_id";
+	private static final String KEY_ROUTE_MAP_PLATFORM_BACK_ID = "route_map_platform_back_id";
 
 	private String stationName = "Bydgoszcz Wsch\u00f3d";
 	private String logoText = "";
@@ -42,6 +43,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 	private boolean backlit = false;
 	private boolean showTrainIcon = false;
 	private long routeMapPlatformId = 0L;
+	private long routeMapPlatformBackId = 0L;
 
 	public BlockEntityTimetableCabinet(BlockPos pos, BlockState state) {
 		super(MTRPolishPIDS.BLOCK_ENTITY_TYPE_TIMETABLE_CABINET.get(), pos, state);
@@ -62,6 +64,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		backlit = compoundTag.contains(KEY_BACKLIT) && compoundTag.getBoolean(KEY_BACKLIT);
 		showTrainIcon = compoundTag.contains(KEY_SHOW_TRAIN_ICON) && compoundTag.getBoolean(KEY_SHOW_TRAIN_ICON);
 		routeMapPlatformId = compoundTag.contains(KEY_ROUTE_MAP_PLATFORM_ID) ? compoundTag.getLong(KEY_ROUTE_MAP_PLATFORM_ID) : 0L;
+		routeMapPlatformBackId = compoundTag.contains(KEY_ROUTE_MAP_PLATFORM_BACK_ID) ? compoundTag.getLong(KEY_ROUTE_MAP_PLATFORM_BACK_ID) : 0L;
 	}
 
 	@Override
@@ -79,6 +82,7 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 		compoundTag.putBoolean(KEY_BACKLIT, backlit);
 		compoundTag.putBoolean(KEY_SHOW_TRAIN_ICON, showTrainIcon);
 		compoundTag.putLong(KEY_ROUTE_MAP_PLATFORM_ID, routeMapPlatformId);
+		compoundTag.putLong(KEY_ROUTE_MAP_PLATFORM_BACK_ID, routeMapPlatformBackId);
 	}
 
 	public String getStationName() {
@@ -186,6 +190,15 @@ public class BlockEntityTimetableCabinet extends BlockEntityExtension {
 
 	public void setRouteMapPlatformId(long routeMapPlatformId) {
 		this.routeMapPlatformId = routeMapPlatformId;
+		markDirty2();
+	}
+
+	public long getRouteMapPlatformBackId() {
+		return routeMapPlatformBackId;
+	}
+
+	public void setRouteMapPlatformBackId(long routeMapPlatformBackId) {
+		this.routeMapPlatformBackId = routeMapPlatformBackId;
 		markDirty2();
 	}
 }

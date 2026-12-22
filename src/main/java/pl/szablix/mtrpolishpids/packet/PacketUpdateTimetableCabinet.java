@@ -26,6 +26,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 	private final boolean backlit;
 	private final boolean showTrainIcon;
 	private final long routeMapPlatformId;
+	private final long routeMapPlatformBackId;
 
 	public PacketUpdateTimetableCabinet(PacketBufferReceiver receiver) {
 		this.blockPos = BlockPos.fromLong(receiver.readLong());
@@ -41,9 +42,10 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		this.backlit = receiver.readBoolean();
 		this.showTrainIcon = receiver.readBoolean();
 		this.routeMapPlatformId = receiver.readLong();
+		this.routeMapPlatformBackId = receiver.readLong();
 	}
 
-	public PacketUpdateTimetableCabinet(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit, boolean showTrainIcon, long routeMapPlatformId) {
+	public PacketUpdateTimetableCabinet(BlockPos blockPos, String stationName, String logoText, int friezeMode, int posterFront, int posterBack, boolean twoSided, int panelCount, String platformFilter, String routeFilter, boolean backlit, boolean showTrainIcon, long routeMapPlatformId, long routeMapPlatformBackId) {
 		this.blockPos = blockPos;
 		this.stationName = stationName;
 		this.logoText = logoText;
@@ -57,6 +59,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		this.backlit = backlit;
 		this.showTrainIcon = showTrainIcon;
 		this.routeMapPlatformId = routeMapPlatformId;
+		this.routeMapPlatformBackId = routeMapPlatformBackId;
 	}
 
 	@Override
@@ -74,6 +77,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 		sender.writeBoolean(backlit);
 		sender.writeBoolean(showTrainIcon);
 		sender.writeLong(routeMapPlatformId);
+		sender.writeLong(routeMapPlatformBackId);
 	}
 
 	@Override
@@ -97,6 +101,7 @@ public class PacketUpdateTimetableCabinet extends PacketHandler {
 			cab.setBacklit(backlit);
 			cab.setShowTrainIcon(showTrainIcon);
 			cab.setRouteMapPlatformId(routeMapPlatformId);
+			cab.setRouteMapPlatformBackId(routeMapPlatformBackId);
 			world.updateListeners(blockPos, world.getBlockState(blockPos), world.getBlockState(blockPos), 3);
 			world.updateListeners(blockPos.up(), world.getBlockState(blockPos.up()), world.getBlockState(blockPos.up()), 3);
 			world.updateListeners(blockPos.up(2), world.getBlockState(blockPos.up(2)), world.getBlockState(blockPos.up(2)), 3);

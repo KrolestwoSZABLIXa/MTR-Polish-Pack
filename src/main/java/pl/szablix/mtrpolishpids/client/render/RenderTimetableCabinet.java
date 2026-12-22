@@ -143,15 +143,16 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 		}
 
 		// 3. Render Glazed Poster(s) per panel (only interior sheets are backlit when enabled!)
-		final long resolvedMapPlatformId = resolveRouteMapPlatformId(blockPos, entity.getRouteMapPlatformId());
+		final long resolvedFrontMapId = resolveRouteMapPlatformId(blockPos, entity.getRouteMapPlatformId(), 0L);
+		final long resolvedBackMapId = resolveRouteMapPlatformId(blockPos, entity.getRouteMapPlatformBackId(), entity.getRouteMapPlatformId());
 		for (int p = 0; p < panelCount; p++) {
 			final float pLeft = -halfSpan + p * panelW + (p == 0 ? rail : 0.035f);
 			final float pRight = -halfSpan + (p + 1) * panelW - (p == panelCount - 1 ? rail : 0.035f);
 
 			final boolean frontIsMap = (posterFront == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
 					|| (posterFront == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP && p == panelCount - 1);
-			if (frontIsMap && resolvedMapPlatformId != 0L) {
-				renderRouteMapInPanel(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, true, resolvedMapPlatformId, backlit, posterLight);
+			if (frontIsMap && resolvedFrontMapId != 0L) {
+				renderRouteMapInPanel(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, 0.052f, true, resolvedFrontMapId, backlit, posterLight);
 			} else {
 				final int effFront = (posterFront == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP || posterFront == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
 						? BlockEntityTimetableCabinet.POSTER_DEPARTURES : posterFront;
@@ -167,8 +168,8 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 				final int backPage = (panelCount - 1) - p;
 				final boolean backIsMap = (posterBack == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
 						|| (posterBack == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP && backPage == panelCount - 1);
-				if (backIsMap && resolvedMapPlatformId != 0L) {
-					renderRouteMapInPanel(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, false, resolvedMapPlatformId, backlit, posterLight);
+				if (backIsMap && resolvedBackMapId != 0L) {
+					renderRouteMapInPanel(graphicsHolder, pLeft, yBoxBot + rail, pRight, yBoxTop - rail, -0.052f, false, resolvedBackMapId, backlit, posterLight);
 				} else {
 					final int effBack = (posterBack == BlockEntityTimetableCabinet.POSTER_DEPARTURES_WITH_MAP || posterBack == BlockEntityTimetableCabinet.POSTER_ROUTE_MAP)
 							? BlockEntityTimetableCabinet.POSTER_DEPARTURES : posterBack;
@@ -184,9 +185,12 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 		graphicsHolder.pop();
 	}
 
-	private static long resolveRouteMapPlatformId(BlockPos blockPos, long configuredPlatformId) {
+	private static long resolveRouteMapPlatformId(BlockPos blockPos, long configuredPlatformId, long fallbackPlatformId) {
 		if (configuredPlatformId != 0L && MinecraftClientData.getInstance().platformIdMap.containsKey(configuredPlatformId)) {
 			return configuredPlatformId;
+		}
+		if (fallbackPlatformId != 0L && MinecraftClientData.getInstance().platformIdMap.containsKey(fallbackPlatformId)) {
+			return fallbackPlatformId;
 		}
 		final List<Platform> platforms = RenderPlatformSign.getStationPlatforms(blockPos);
 		if (!platforms.isEmpty()) {
@@ -196,37 +200,22 @@ public class RenderTimetableCabinet extends BlockEntityRenderer<BlockEntityTimet
 	}
 
 	/**
-	 * Renders MTR's official route_sign_wall header + vertical line diagram inside a cabinet window.
+	 * Renders MTR's clean vertical line diagram filling the entire cabinet window (no buggy black header bar).
 	 */
 	private static void renderRouteMapInPanel(GraphicsHolder graphicsHolder, float x1, float yBot, float x2, float yTop, float z, boolean front, long platformId, boolean backlit, int posterLight) {
 		final float w = x2 - x1;
 		final float h = yTop - yBot;
-		final float headerH = h * 0.16f;
-		final float ySplit = yTop - headerH;
-		final float headerAspect = Math.max(1.0f, w / Math.max(0.05f, headerH));
 		// MTR's vertical route map texture is generated rotated 90° (width = vertical span, height = horizontal span)
-		final float mapAspect = Math.max(0.5f, (ySplit - yBot) / Math.max(0.05f, w));
+		final float mapAspect = Math.max(0.5f, h / Math.max(0.05f, w));
 
 		try {
-			final DynamicTextureCache.DynamicResource headerRes = DynamicTextureCache.instance.getDirectionArrow(
-					platformId, false, false, IGui.HorizontalAlignment.CENTER, true, 0.2f, headerAspect, 0xFF000000, 0xFFFFFFFF, 0
-			);
-			if (headerRes != null && headerRes.identifier != null) {
-				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(headerRes.identifier) : MoreRenderLayers.getExterior(headerRes.identifier));
-				if (front) {
-					PKPRenderHelper.drawQuadFront(graphicsHolder, x1, ySplit, x2, yTop, z, 0xFFFFFFFF, posterLight);
-				} else {
-					PKPRenderHelper.drawQuadBack(graphicsHolder, x1, ySplit, x2, yTop, z, 0xFFFFFFFF, posterLight);
-				}
-			}
-
 			final DynamicTextureCache.DynamicResource mapRes = DynamicTextureCache.instance.getRouteMap(
 					platformId, true, false, mapAspect, false
 			);
 			if (mapRes != null && mapRes.identifier != null) {
 				graphicsHolder.createVertexConsumer(backlit ? RenderPKPPIDS.getDisplayLayer(mapRes.identifier) : MoreRenderLayers.getExterior(mapRes.identifier));
 				if (front) {
-					// Rotate quad UVs 90° CW so colored route lines point UP and grey previous stops point DOWN (like mtr:route_sign_wall)
+					// Rotate quad UVs 90° CW so colored route lines point UP and grey previous stops point DOWN
 					graphicsHolder.drawTextureInWorld(
 							x2, yBot, z,
 							x2, yTop, z,

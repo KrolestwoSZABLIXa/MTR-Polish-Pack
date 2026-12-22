@@ -61,7 +61,8 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 							cab.getRouteFilter(),
 							cab.isBacklit(),
 							cab.isShowTrainIcon(),
-							cab.getRouteMapPlatformId()
+							cab.getRouteMapPlatformId(),
+							cab.getRouteMapPlatformBackId()
 					));
 				}
 			}
