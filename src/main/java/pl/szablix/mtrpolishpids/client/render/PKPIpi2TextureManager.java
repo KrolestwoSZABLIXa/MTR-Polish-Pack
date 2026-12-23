@@ -25,7 +25,45 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PKPIpi2TextureManager {
 
 	private static final Map<String, DynamicIpi2Texture> CACHE = new ConcurrentHashMap<>();
-	private static final Map<String, String> KIOSK_SLOT_LAST_KEY = new ConcurrentHashMap<>();
+	private static final Map<String, KioskLiveBuffer> KIOSK_LIVE_BUFFERS = new ConcurrentHashMap<>();
+
+	private static final class KioskLiveBuffer {
+		final BufferedImage image;
+		final int[] pixels;
+		final NativeImage nativeImage;
+		final NativeImageBackedTexture texture;
+		final Identifier identifier;
+		String lastDataKey = "";
+		int lastScrollPx = -1;
+
+		KioskLiveBuffer(String slotName, int w, int h) {
+			this.image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+			this.pixels = ((java.awt.image.DataBufferInt) image.getRaster().getDataBuffer()).getData();
+			this.nativeImage = new NativeImage(w, h, false);
+			this.texture = new NativeImageBackedTexture(nativeImage);
+			this.texture.setFilter(true, false);
+			final net.minecraft.util.Identifier mcId = MinecraftClient.getInstance().getTextureManager()
+					.registerDynamicTexture("pkp_kiosk_live_" + slotName, texture);
+			this.identifier = new Identifier(mcId.getNamespace(), mcId.getPath());
+		}
+
+		void uploadFromImage() {
+			final int w = image.getWidth();
+			final int h = image.getHeight();
+			int idx = 0;
+			for (int y = 0; y < h; y++) {
+				for (int x = 0; x < w; x++) {
+					final int argb = pixels[idx++];
+					final int a = (argb >> 24) & 0xFF;
+					final int r = (argb >> 16) & 0xFF;
+					final int gr = (argb >> 8) & 0xFF;
+					final int b = argb & 0xFF;
+					nativeImage.setColor(x, y, (a << 24) | (b << 16) | (gr << 8) | r);
+				}
+			}
+			texture.upload();
+		}
+	}
 
 	// Official PKP PLK Ipi-2 (§ 10) palette
 	private static final Color RAL_5003_NAVY = new Color(0, 77, 132);        // #004D84
@@ -1240,55 +1278,41 @@ public final class PKPIpi2TextureManager {
 		g2.dispose();
 	}
 
-	public static DynamicIpi2Texture getInfoKioskScreenTexture(boolean isArrivals, List<String[]> rows, String customFooter, int scrollTick) {
+	public static Identifier getInfoKioskScreenTexture(boolean isArrivals, List<String[]> rows, String customFooter) {
 		final String footer = (customFooter == null || customFooter.trim().isEmpty())
 				? "Prosimy o zwracanie uwagi na komunikaty i plakaty z rozk\u0142adem jazdy."
 				: customFooter.trim();
 
 		final int count = rows == null ? 0 : Math.min(12, rows.size());
 		boolean anyScrolling = false;
+		final StringBuilder dataKeyBuilder = new StringBuilder(isArrivals ? "arr_" : "dep_");
+		dataKeyBuilder.append(footer.hashCode()).append("_");
 		for (int i = 0; i < count; i++) {
 			final String[] r = rows.get(i);
-			if ((r.length > 3 && r[3] != null && r[3].length() > 20) || (r.length > 1 && r[1] != null && r[1].length() > 12)) {
+			if ((r.length > 3 && r[3] != null && r[3].length() > 18) || (r.length > 1 && r[1] != null && r[1].length() > 11)) {
 				anyScrolling = true;
-				break;
 			}
-		}
-		final int effectiveScroll = anyScrolling ? (scrollTick % 240) : 0;
-
-		final StringBuilder keyBuilder = new StringBuilder(isArrivals ? "kiosk_arr_v2_" : "kiosk_dep_v2_");
-		keyBuilder.append(footer.hashCode()).append("_").append(effectiveScroll).append("_");
-		for (int i = 0; i < count; i++) {
-			final String[] r = rows.get(i);
 			for (String s : r) {
-				keyBuilder.append(s == null ? "" : s).append('|');
+				dataKeyBuilder.append(s == null ? "" : s).append('|');
 			}
 		}
-		final String key = keyBuilder.toString();
+		final String dataKey = dataKeyBuilder.toString();
 
-		final DynamicIpi2Texture existing = CACHE.get(key);
-		if (existing != null) {
-			existing.touch();
-			return existing;
-		}
-		final String slotKey = isArrivals ? "kiosk_slot_arr" : "kiosk_slot_dep";
-		final String prevKey = KIOSK_SLOT_LAST_KEY.put(slotKey, key);
-		if (prevKey != null && !prevKey.equals(key)) {
-			final DynamicIpi2Texture oldTex = CACHE.remove(prevKey);
-			if (oldTex != null) {
-				try {
-					final net.minecraft.util.Identifier oldId = new net.minecraft.util.Identifier(oldTex.identifier.getNamespace(), oldTex.identifier.getPath());
-					MinecraftClient.getInstance().getTextureManager().destroyTexture(oldId);
-					oldTex.texture.close();
-				} catch (Exception ignored) {
-				}
-			}
-		}
+		// Smooth continuous pixel scroll (~30 px/sec updated at ~30 FPS, never resets mid-string!)
+		final int scrollPx = anyScrolling ? (int) ((System.currentTimeMillis() / 33L) & 0x3FFFFFFF) : 0;
 
 		final int w = 640;
 		final int h = 1040;
-		final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-		final Graphics2D g = img.createGraphics();
+		final String slotName = isArrivals ? "arr" : "dep";
+		final KioskLiveBuffer buf = KIOSK_LIVE_BUFFERS.computeIfAbsent(slotName, k -> new KioskLiveBuffer(k, w, h));
+
+		if (dataKey.equals(buf.lastDataKey) && scrollPx == buf.lastScrollPx) {
+			return buf.identifier;
+		}
+		buf.lastDataKey = dataKey;
+		buf.lastScrollPx = scrollPx;
+
+		final Graphics2D g = buf.image.createGraphics();
 		setupQualityHints(g);
 
 		final Color hdrNavy = new Color(0x0B, 0x2D, 0x59);
@@ -1408,7 +1432,7 @@ public final class PKPIpi2TextureManager {
 					g.drawString(truncateText(g, delay, badgeW - 6), 88 + Math.max(3, (badgeW - dw) / 2), ry + 27);
 				}
 
-				// Bottom line: train/line number below the time (scrolls smoothly if wider than cell!)
+				// Bottom line: train/line number below the time (continuous seamless marquee if wider than cell)
 				g.setFont(trainFont);
 				g.setColor(new Color(0xC6, 0xDE, 0xF5));
 				final int trainMaxW = leftColW - 18;
@@ -1418,9 +1442,9 @@ public final class PKPIpi2TextureManager {
 				} else {
 					final Shape prevTrainClip = g.getClip();
 					g.setClip(10, ry + 36, trainMaxW, 34);
-					final int loopGap = 36;
+					final int loopGap = 44;
 					final int cyclePx = trainTextW + loopGap;
-					final int pxOffset = (effectiveScroll * 5) % cyclePx;
+					final int pxOffset = scrollPx % cyclePx;
 					g.drawString(train, 10 - pxOffset, ry + 58);
 					g.drawString(train, 10 - pxOffset + cyclePx, ry + 58);
 					g.setClip(prevTrainClip);
@@ -1454,9 +1478,9 @@ public final class PKPIpi2TextureManager {
 					if (viaTextW <= viaMaxW) {
 						g.drawString(via, viaColX, ry + 43);
 					} else {
-						final int loopGap = 48;
+						final int loopGap = 52;
 						final int cyclePx = viaTextW + loopGap;
-						final int pxOffset = (effectiveScroll * 6) % cyclePx;
+						final int pxOffset = scrollPx % cyclePx;
 						g.drawString(via, viaColX - pxOffset, ry + 43);
 						g.drawString(via, viaColX - pxOffset + cyclePx, ry + 43);
 					}
@@ -1479,7 +1503,8 @@ public final class PKPIpi2TextureManager {
 		g.drawString(truncateText(g, footer, w - 28), 14, rowsBottom + 33);
 
 		g.dispose();
-		return registerTexture(key, img, w, h);
+		buf.uploadFromImage();
+		return buf.identifier;
 	}
 
 	private static String[] wrapTwoLines(String text) {

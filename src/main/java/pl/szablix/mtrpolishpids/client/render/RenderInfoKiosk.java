@@ -127,13 +127,12 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 			PKPRenderHelper.drawQuadBack(graphicsHolder, -clockCX - clockR, clockCY - clockR, -clockCX + clockR, clockCY + clockR, -halfD - 0.012f, 0xFFFFFFFF, light);
 		}
 
-		// 3. Live MTR Departures / Arrivals LCD screen(s) with smooth via scrolling
-		final int scrollTick = (int) (System.currentTimeMillis() / 150L);
+		// 3. Live MTR Departures / Arrivals LCD screen(s) with smooth 30px/s zero-allocation marquee
 		final boolean frontArrivals = (modeFront == BlockEntityInfoKiosk.MODE_ARRIVALS);
 		final List<String[]> frontRows = collectLiveStationRows(blockPos, frontArrivals);
-		final PKPIpi2TextureManager.DynamicIpi2Texture frontLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(frontArrivals, frontRows, entity.getFooterText(), scrollTick);
+		final Identifier frontLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(frontArrivals, frontRows, entity.getFooterText());
 		if (frontLcd != null) {
-			graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(frontLcd.identifier));
+			graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(frontLcd));
 			PKPRenderHelper.drawQuadFront(graphicsHolder, -lcdHalfW, lcdBot, lcdHalfW, lcdTop, halfD + 0.015f, 0xFFFFFFFF, displayLight);
 		}
 
@@ -142,9 +141,9 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 			final List<String[]> backRows = (backArrivals == frontArrivals)
 					? frontRows
 					: collectLiveStationRows(blockPos, backArrivals);
-			final PKPIpi2TextureManager.DynamicIpi2Texture backLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(backArrivals, backRows, entity.getFooterText(), scrollTick);
+			final Identifier backLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(backArrivals, backRows, entity.getFooterText());
 			if (backLcd != null) {
-				graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(backLcd.identifier));
+				graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(backLcd));
 				PKPRenderHelper.drawQuadBack(graphicsHolder, -lcdHalfW, lcdBot, lcdHalfW, lcdTop, -halfD - 0.015f, 0xFFFFFFFF, displayLight);
 			}
 		}
