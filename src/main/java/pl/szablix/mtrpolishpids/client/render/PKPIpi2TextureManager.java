@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PKPIpi2TextureManager {
 
 	private static final Map<String, DynamicIpi2Texture> CACHE = new ConcurrentHashMap<>();
+	private static final Map<String, String> KIOSK_SLOT_LAST_KEY = new ConcurrentHashMap<>();
 
 	// Official PKP PLK Ipi-2 (§ 10) palette
 	private static final Color RAL_5003_NAVY = new Color(0, 77, 132);        // #004D84
@@ -1239,19 +1240,24 @@ public final class PKPIpi2TextureManager {
 		g2.dispose();
 	}
 
-	// =========================================================================
-	// 8. Live Platform Info Kiosk LCD Screen (DYSTEN PKP PLK style)
-	//    Each row: [timeHHmm, trainNum, destination, viaText, platformStr, delayMinStr]
-	// =========================================================================
-
-	public static DynamicIpi2Texture getInfoKioskScreenTexture(boolean isArrivals, List<String[]> rows, String customFooter) {
+	public static DynamicIpi2Texture getInfoKioskScreenTexture(boolean isArrivals, List<String[]> rows, String customFooter, int scrollTick) {
 		final String footer = (customFooter == null || customFooter.trim().isEmpty())
 				? "Prosimy o zwracanie uwagi na komunikaty i plakaty z rozk\u0142adem jazdy."
 				: customFooter.trim();
 
-		final StringBuilder keyBuilder = new StringBuilder(isArrivals ? "kiosk_arr_v1_" : "kiosk_dep_v1_");
-		keyBuilder.append(footer.hashCode()).append("_");
 		final int count = rows == null ? 0 : Math.min(12, rows.size());
+		boolean anyLongVia = false;
+		for (int i = 0; i < count; i++) {
+			final String[] r = rows.get(i);
+			if (r.length > 3 && r[3] != null && r[3].length() > 20) {
+				anyLongVia = true;
+				break;
+			}
+		}
+		final int effectiveScroll = anyLongVia ? (scrollTick % 240) : 0;
+
+		final StringBuilder keyBuilder = new StringBuilder(isArrivals ? "kiosk_arr_v2_" : "kiosk_dep_v2_");
+		keyBuilder.append(footer.hashCode()).append("_").append(effectiveScroll).append("_");
 		for (int i = 0; i < count; i++) {
 			final String[] r = rows.get(i);
 			for (String s : r) {
@@ -1264,6 +1270,19 @@ public final class PKPIpi2TextureManager {
 		if (existing != null) {
 			existing.touch();
 			return existing;
+		}
+		final String slotKey = isArrivals ? "kiosk_slot_arr" : "kiosk_slot_dep";
+		final String prevKey = KIOSK_SLOT_LAST_KEY.put(slotKey, key);
+		if (prevKey != null && !prevKey.equals(key)) {
+			final DynamicIpi2Texture oldTex = CACHE.remove(prevKey);
+			if (oldTex != null) {
+				try {
+					final net.minecraft.util.Identifier oldId = new net.minecraft.util.Identifier(oldTex.identifier.getNamespace(), oldTex.identifier.getPath());
+					MinecraftClient.getInstance().getTextureManager().destroyTexture(oldId);
+					oldTex.texture.close();
+				} catch (Exception ignored) {
+				}
+			}
 		}
 
 		final int w = 640;
@@ -1278,7 +1297,7 @@ public final class PKPIpi2TextureManager {
 		final Color leftOdd = new Color(0x15, 0x42, 0x7D);
 		final Color rightEven = new Color(0xE8, 0xF1, 0xF8);
 		final Color rightOdd = new Color(0xC9, 0xDD, 0xEF);
-		final Color delayRed = new Color(0xC8, 0x1D, 0x25);
+		final Color delayRed = new Color(0xCC, 0x1E, 0x24);
 		final Color yellowAccent = new Color(0xFF, 0xD5, 0x00);
 		final Color darkText = new Color(0x0B, 0x22, 0x40);
 		final Color viaTextCol = new Color(0x22, 0x44, 0x6A);
@@ -1307,13 +1326,13 @@ public final class PKPIpi2TextureManager {
 		g.setColor(new Color(0xB8, 0xD0, 0xE8));
 		g.setFont(FONT_ROBOTO_REGULAR.deriveFont(Font.BOLD, 14f));
 		g.drawString(isArrivals ? "Przyjazd / Poci\u0105g" : "Odjazd / Poci\u0105g", 12, 94);
-		g.drawString(isArrivals ? "Ze stacji" : "Stacja docelowa", 162, 94);
+		g.drawString(isArrivals ? "Ze stacji" : "Stacja docelowa", 164, 94);
 		g.drawString("Przez", 386, 94);
 		g.drawString("Peron", 576, 94);
 		g.setFont(FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, 12f));
 		g.setColor(new Color(0x8E, 0xB2, 0xD4));
 		g.drawString(isArrivals ? "Arrival / Train" : "Departure / Train", 12, 110);
-		g.drawString(isArrivals ? "From" : "Destination", 162, 110);
+		g.drawString(isArrivals ? "From" : "Destination", 164, 110);
 		g.drawString("Via", 386, 110);
 		g.drawString("Plat.", 576, 110);
 
@@ -1321,7 +1340,11 @@ public final class PKPIpi2TextureManager {
 		final int rowsTop = 116;
 		final int rowsBottom = 988;
 		final int rowH = (rowsBottom - rowsTop) / 12; // 72px per row
-		final int leftColW = 152;
+		final int leftColW = 154;
+		final int destColX = leftColW + 10;
+		final int destMaxW = 214;
+		final int viaColX = 386;
+		final int viaMaxW = 182;
 
 		if (count == 0) {
 			g.setColor(rightEven);
@@ -1338,10 +1361,11 @@ public final class PKPIpi2TextureManager {
 			g.setColor(viaTextCol);
 			g.drawString(emptyEn, (w - eefm.stringWidth(emptyEn)) / 2, rowsTop + 294);
 		} else {
-			final Font timeFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 28f);
-			final Font trainFont = FONT_ROBOTO_REGULAR.deriveFont(Font.BOLD, 16f);
-			final Font delayFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 15f);
-			final Font destFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 24f);
+			final Font timeFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 27f);
+			final Font trainFont = FONT_ROBOTO_REGULAR.deriveFont(Font.BOLD, 17f);
+			final Font delayFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 14f);
+			final Font destSingleFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 23f);
+			final Font destTwoLineFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 19f);
 			final Font viaFont = FONT_ROBOTO_REGULAR.deriveFont(Font.PLAIN, 16f);
 			final Font platFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 26f);
 
@@ -1368,35 +1392,62 @@ public final class PKPIpi2TextureManager {
 				final String plat = row.length > 4 && row[4] != null ? row[4] : "-";
 				final String delay = row.length > 5 && row[5] != null ? row[5] : "";
 
-				// Left navy cell: time + train code + optional red delay badge
+				// Left navy cell:
+				// Top line: HH:mm + optional red delay badge next to it
 				g.setColor(RAL_9010_WHITE);
 				g.setFont(timeFont);
 				g.drawString(time, 10, ry + 32);
 
-				g.setFont(trainFont);
-				g.setColor(new Color(0xC6, 0xDE, 0xF5));
-				g.drawString(truncateText(g, train, 62), 88, ry + 30);
-
 				if (!delay.isEmpty()) {
-					g.setColor(delayRed);
-					g.fillRoundRect(8, ry + 41, leftColW - 16, 22, 6, 6);
-					g.setColor(RAL_9010_WHITE);
 					g.setFont(delayFont);
-					final String delayLbl = "op\u00f3\u017an. " + delay;
-					final int dw = g.getFontMetrics().stringWidth(delayLbl);
-					g.drawString(delayLbl, 8 + ((leftColW - 16) - dw) / 2, ry + 57);
+					final int dw = g.getFontMetrics().stringWidth(delay);
+					final int badgeW = Math.min(leftColW - 92, dw + 10);
+					g.setColor(delayRed);
+					g.fillRoundRect(88, ry + 11, badgeW, 22, 6, 6);
+					g.setColor(RAL_9010_WHITE);
+					g.drawString(truncateText(g, delay, badgeW - 6), 88 + Math.max(3, (badgeW - dw) / 2), ry + 27);
 				}
 
-				// Destination column
-				g.setColor(darkText);
-				g.setFont(destFont);
-				g.drawString(truncateText(g, dest, 214), leftColW + 10, ry + 44);
+				// Bottom line: train/line number below the time
+				g.setFont(trainFont);
+				g.setColor(new Color(0xC6, 0xDE, 0xF5));
+				g.drawString(truncateText(g, train, leftColW - 18), 10, ry + 58);
 
-				// Via column
+				// Destination column: wrap multi-word long station names cleanly into 2 lines!
+				g.setColor(darkText);
+				g.setFont(destSingleFont);
+				final FontMetrics dfm = g.getFontMetrics(destSingleFont);
+				if (dfm.stringWidth(dest) <= destMaxW) {
+					g.drawString(dest, destColX, ry + 44);
+				} else {
+					final String[] wrapped = wrapTwoLines(dest);
+					if (wrapped.length == 2) {
+						g.setFont(destTwoLineFont);
+						g.drawString(truncateText(g, wrapped[0], destMaxW), destColX, ry + 30);
+						g.drawString(truncateText(g, wrapped[1], destMaxW), destColX, ry + 54);
+					} else {
+						g.setFont(destTwoLineFont);
+						g.drawString(truncateText(g, dest, destMaxW), destColX, ry + 43);
+					}
+				}
+
+				// Via column: smooth marquee scrolling when intermediate stops exceed column width!
 				if (!via.isEmpty()) {
 					g.setColor(viaTextCol);
 					g.setFont(viaFont);
-					g.drawString(truncateText(g, via, 182), 386, ry + 43);
+					final int viaTextW = g.getFontMetrics(viaFont).stringWidth(via);
+					final Shape prevClip = g.getClip();
+					g.setClip(viaColX, ry, viaMaxW, rowH);
+					if (viaTextW <= viaMaxW) {
+						g.drawString(via, viaColX, ry + 43);
+					} else {
+						final int loopGap = 48;
+						final int cyclePx = viaTextW + loopGap;
+						final int pxOffset = (effectiveScroll * 6) % cyclePx;
+						g.drawString(via, viaColX - pxOffset, ry + 43);
+						g.drawString(via, viaColX - pxOffset + cyclePx, ry + 43);
+					}
+					g.setClip(prevClip);
 				}
 
 				// Platform column (right-aligned / centered)
@@ -1416,6 +1467,32 @@ public final class PKPIpi2TextureManager {
 
 		g.dispose();
 		return registerTexture(key, img, w, h);
+	}
+
+	private static String[] wrapTwoLines(String text) {
+		if (text == null || (!text.contains(" ") && !text.contains("-"))) {
+			return new String[]{text == null ? "" : text};
+		}
+		final int mid = text.length() / 2;
+		int bestIdx = -1;
+		int bestDist = Integer.MAX_VALUE;
+		for (int i = 1; i < text.length() - 1; i++) {
+			final char c = text.charAt(i);
+			if (c == ' ' || c == '-') {
+				final int dist = Math.abs(i - mid);
+				if (dist < bestDist) {
+					bestDist = dist;
+					bestIdx = i;
+				}
+			}
+		}
+		if (bestIdx <= 0) {
+			return new String[]{text};
+		}
+		if (text.charAt(bestIdx) == '-') {
+			return new String[]{text.substring(0, bestIdx + 1).trim(), text.substring(bestIdx + 1).trim()};
+		}
+		return new String[]{text.substring(0, bestIdx).trim(), text.substring(bestIdx + 1).trim()};
 	}
 
 	// =========================================================================

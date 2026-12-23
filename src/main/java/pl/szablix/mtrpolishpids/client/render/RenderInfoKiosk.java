@@ -88,6 +88,7 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 		final float lcdTop = 2.30f;
 
 		final float clockR = 0.155f;
+		final float clockCX = 0.21f; // Positioned to the right like on real DYSTEN kiosks
 		final float clockCY = 2.57f;
 
 		graphicsHolder.push();
@@ -108,28 +109,29 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 		PKPRenderHelper.drawBox(graphicsHolder, -halfW - 0.002f, 2.40f, -0.06f, -halfW, 2.62f, 0.06f, COLOR_SCREEN_BEZEL, light);
 		PKPRenderHelper.drawBox(graphicsHolder, halfW, 2.40f, -0.06f, halfW + 0.002f, 2.62f, 0.06f, COLOR_SCREEN_BEZEL, light);
 
-		// Front light-aluminum cladding panel + lower service door seam + lock + LCD bezel + clock rim
-		renderFaceCladding(graphicsHolder, halfW, halfD, totalH, plinthH, inset, bezelHalfW, bezelBot, bezelTop, clockR, clockCY, true, light);
+		// Front light-aluminum cladding panel + lower service door seam + 2 locks + LCD bezel (no square clock rim!)
+		renderFaceCladding(graphicsHolder, halfW, halfD, totalH, plinthH, inset, bezelHalfW, bezelBot, bezelTop, true, light);
 		if (twoSided) {
-			renderFaceCladding(graphicsHolder, halfW, halfD, totalH, plinthH, inset, bezelHalfW, bezelBot, bezelTop, clockR, clockCY, false, light);
+			renderFaceCladding(graphicsHolder, halfW, halfD, totalH, plinthH, inset, bezelHalfW, bezelBot, bezelTop, false, light);
 		} else {
 			// Clean solid back cladding plate
 			PKPRenderHelper.drawBox(graphicsHolder, -halfW + inset, plinthH + 0.02f, -halfD - 0.006f, halfW - inset, totalH - inset, -halfD, COLOR_PANEL_LIGHT, light);
 		}
 
-		// 2. Working live analog clock (same clock texture as PIDS, safe on shaders & vanilla)
+		// 2. Working live analog clock (round dial positioned to the right, no square rim!)
 		final Identifier clockTex = PKPTextTextureManager.getClockTexture();
 		final int displayLight = GraphicsHolder.getDefaultLight();
 		graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(clockTex));
-		PKPRenderHelper.drawQuadFront(graphicsHolder, -clockR, clockCY - clockR, clockR, clockCY + clockR, halfD + 0.018f, 0xFFFFFFFF, displayLight);
+		PKPRenderHelper.drawQuadFront(graphicsHolder, clockCX - clockR, clockCY - clockR, clockCX + clockR, clockCY + clockR, halfD + 0.012f, 0xFFFFFFFF, displayLight);
 		if (twoSided) {
-			PKPRenderHelper.drawQuadBack(graphicsHolder, -clockR, clockCY - clockR, clockR, clockCY + clockR, -halfD - 0.018f, 0xFFFFFFFF, displayLight);
+			PKPRenderHelper.drawQuadBack(graphicsHolder, -clockCX - clockR, clockCY - clockR, -clockCX + clockR, clockCY + clockR, -halfD - 0.012f, 0xFFFFFFFF, displayLight);
 		}
 
-		// 3. Live MTR Departures / Arrivals LCD screen(s)
+		// 3. Live MTR Departures / Arrivals LCD screen(s) with smooth via scrolling
+		final int scrollTick = (int) (System.currentTimeMillis() / 150L);
 		final boolean frontArrivals = (modeFront == BlockEntityInfoKiosk.MODE_ARRIVALS);
-		final List<String[]> frontRows = collectLiveStationRows(blockPos, frontArrivals, entity.getPlatformFilter(), entity.getRouteFilter());
-		final PKPIpi2TextureManager.DynamicIpi2Texture frontLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(frontArrivals, frontRows, entity.getFooterText());
+		final List<String[]> frontRows = collectLiveStationRows(blockPos, frontArrivals);
+		final PKPIpi2TextureManager.DynamicIpi2Texture frontLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(frontArrivals, frontRows, entity.getFooterText(), scrollTick);
 		if (frontLcd != null) {
 			graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(frontLcd.identifier));
 			PKPRenderHelper.drawQuadFront(graphicsHolder, -lcdHalfW, lcdBot, lcdHalfW, lcdTop, halfD + 0.015f, 0xFFFFFFFF, displayLight);
@@ -139,8 +141,8 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 			final boolean backArrivals = (modeBack == BlockEntityInfoKiosk.MODE_ARRIVALS);
 			final List<String[]> backRows = (backArrivals == frontArrivals)
 					? frontRows
-					: collectLiveStationRows(blockPos, backArrivals, entity.getPlatformFilter(), entity.getRouteFilter());
-			final PKPIpi2TextureManager.DynamicIpi2Texture backLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(backArrivals, backRows, entity.getFooterText());
+					: collectLiveStationRows(blockPos, backArrivals);
+			final PKPIpi2TextureManager.DynamicIpi2Texture backLcd = PKPIpi2TextureManager.getInfoKioskScreenTexture(backArrivals, backRows, entity.getFooterText(), scrollTick);
 			if (backLcd != null) {
 				graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(backLcd.identifier));
 				PKPRenderHelper.drawQuadBack(graphicsHolder, -lcdHalfW, lcdBot, lcdHalfW, lcdTop, -halfD - 0.015f, 0xFFFFFFFF, displayLight);
@@ -151,36 +153,30 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 	}
 
 	private static void renderFaceCladding(GraphicsHolder gh, float halfW, float halfD, float totalH, float plinthH,
-			float inset, float bezelHalfW, float bezelBot, float bezelTop, float clockR, float clockCY, boolean front, int light) {
+			float inset, float bezelHalfW, float bezelBot, float bezelTop, boolean front, int light) {
 		final float zIn = front ? halfD : (-halfD - 0.008f);
 		final float zOut = front ? (halfD + 0.008f) : -halfD;
 		final float zBezel1 = front ? (halfD + 0.008f) : (-halfD - 0.013f);
 		final float zBezel2 = front ? (halfD + 0.013f) : (-halfD - 0.008f);
-		final float zRim1 = front ? (halfD + 0.008f) : (-halfD - 0.016f);
-		final float zRim2 = front ? (halfD + 0.016f) : (-halfD - 0.008f);
 
 		// Main light aluminum front plate
 		PKPRenderHelper.drawBox(gh, -halfW + inset, plinthH + 0.02f, zIn, halfW - inset, totalH - inset, zOut, COLOR_PANEL_LIGHT, light);
 		// Horizontal service door seam at y = 0.74m
 		PKPRenderHelper.drawBox(gh, -halfW + inset, 0.735f, zBezel1, halfW - inset, 0.745f, zBezel2, COLOR_PANEL_SEAM, light);
-		// Small key lock on lower service door
-		final float lockX = front ? (halfW - inset - 0.07f) : (-halfW + inset + 0.05f);
-		PKPRenderHelper.drawBox(gh, lockX, 0.65f, zBezel1, lockX + 0.025f, 0.68f, zBezel2, PKPRenderHelper.COLOR_LOCK_METAL, light);
+		// Two authentic service door fasteners/locks (upper + lower near floor)
+		final float lockX = front ? (halfW - inset - 0.07f) : (-halfW + inset + 0.045f);
+		PKPRenderHelper.drawBox(gh, lockX, 0.64f, zBezel1, lockX + 0.024f, 0.665f, zBezel2, PKPRenderHelper.COLOR_LOCK_METAL, light);
+		PKPRenderHelper.drawBox(gh, lockX, 0.14f, zBezel1, lockX + 0.024f, 0.165f, zBezel2, PKPRenderHelper.COLOR_LOCK_METAL, light);
 		// Black LCD bezel
 		PKPRenderHelper.drawBox(gh, -bezelHalfW, bezelBot, zBezel1, bezelHalfW, bezelTop, zBezel2, COLOR_SCREEN_BEZEL, light);
-		// Clock outer bezel ring
-		final float rimR = clockR + 0.014f;
-		PKPRenderHelper.drawBox(gh, -rimR, clockCY - rimR, zRim1, rimR, clockCY + rimR, zRim2, COLOR_CLOCK_RIM, light);
 	}
 
 	/**
-	 * Queries live MTR ArrivalsCacheClient for all platforms in the station, applies optional
-	 * platform/route filters, and formats [HH:mm, trainNum, stationName, via, platform, delayStr].
+	 * Queries live MTR ArrivalsCacheClient for all platforms in the station and formats
+	 * [HH:mm, trainNum, stationName, via, platform, delayStr].
 	 */
-	private static List<String[]> collectLiveStationRows(BlockPos blockPos, boolean isArrivals, String platformFilter, String routeFilter) {
+	private static List<String[]> collectLiveStationRows(BlockPos blockPos, boolean isArrivals) {
 		final List<String[]> rows = new ArrayList<>();
-		final Set<String> platTokens = parseFilterTokens(platformFilter);
-		final Set<String> routeTokens = parseFilterTokens(routeFilter);
 
 		try {
 			final List<Platform> stationPlatforms = RenderPlatformSign.getStationPlatforms(blockPos);
@@ -222,14 +218,6 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 				final String rawPlatName = arrival.getPlatformName() == null ? "" : arrival.getPlatformName().trim();
 				final String parsedPlat = PKPTextTextureManager.parsePlatformNumber(rawPlatName);
 				final String platDisplay = parsedPlat.isEmpty() ? (rawPlatName.isEmpty() ? "-" : rawPlatName) : parsedPlat;
-
-				if (!platTokens.isEmpty()) {
-					final boolean matched = platTokens.contains(platDisplay.toLowerCase(Locale.ROOT))
-							|| platTokens.contains(rawPlatName.toLowerCase(Locale.ROOT));
-					if (!matched) {
-						continue;
-					}
-				}
 
 				// Train / line code
 				String train = arrival.getRouteNumber() == null ? "" : arrival.getRouteNumber().trim();
@@ -278,20 +266,6 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 					continue;
 				}
 
-				if (!routeTokens.isEmpty()) {
-					final String hay = (train + " " + primaryStation + " " + viaStr).toLowerCase(Locale.ROOT);
-					boolean matched = false;
-					for (String tok : routeTokens) {
-						if (hay.contains(tok)) {
-							matched = true;
-							break;
-						}
-					}
-					if (!matched) {
-						continue;
-					}
-				}
-
 				// Scheduled time (HH:mm) + live delay minutes (identical to RenderPKPPIDS)
 				final long deviation = arrival.getDeviation();
 				final long scheduledEpoch = epoch - deviation;
@@ -300,7 +274,7 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 				final String timeStr = String.format("%02d:%02d", timeObj.getHour(), timeObj.getMinute());
 
 				final long delayMin = deviation > 0 ? (deviation + 30000L) / 60000L : 0L;
-				final String delayStr = delayMin > 0 ? ("+" + delayMin + " min") : "";
+				final String delayStr = delayMin > 0 ? ("+" + delayMin + "m") : "";
 
 				rows.add(new String[]{timeStr, train, primaryStation, viaStr, platDisplay, delayStr});
 				if (rows.size() >= 12) {
@@ -333,7 +307,7 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 
 	private static String collectViaNames(ObjectArrayList<SimplifiedRoutePlatform> stops, int startIdx, int endExclusive, String exclude1, String exclude2) {
 		final List<String> names = new ArrayList<>();
-		for (int i = startIdx; i < endExclusive && names.size() < 3; i++) {
+		for (int i = startIdx; i < endExclusive && names.size() < 12; i++) {
 			final SimplifiedRoutePlatform srp = stops.get(i);
 			if (srp == null) {
 				continue;
