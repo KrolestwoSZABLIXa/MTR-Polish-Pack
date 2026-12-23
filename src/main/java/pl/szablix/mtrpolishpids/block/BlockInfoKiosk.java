@@ -108,7 +108,9 @@ public class BlockInfoKiosk extends BlockExtension implements DirectionHelper, B
 			final BlockPos[] parts = {rootPos, rootPos.up(), rootPos.up(2)};
 			for (BlockPos p : parts) {
 				if (!p.equals(pos) && world.getBlockState(p).isOf(new Block(this))) {
-					world.setBlockState(p, Blocks.getAirMapped().getDefaultState(), 35);
+					// Flags: 2 (NOTIFY_LISTENERS) | 16 (FORCE_STATE) | 32 (SKIP_DROPS) = 50
+					// Avoids triggering getStateForNeighborUpdate on LOWER before creative break finishes
+					world.setBlockState(p, Blocks.getAirMapped().getDefaultState(), 50);
 				}
 			}
 		}
