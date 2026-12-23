@@ -1240,6 +1240,185 @@ public final class PKPIpi2TextureManager {
 	}
 
 	// =========================================================================
+	// 8. Live Platform Info Kiosk LCD Screen (DYSTEN PKP PLK style)
+	//    Each row: [timeHHmm, trainNum, destination, viaText, platformStr, delayMinStr]
+	// =========================================================================
+
+	public static DynamicIpi2Texture getInfoKioskScreenTexture(boolean isArrivals, List<String[]> rows, String customFooter) {
+		final String footer = (customFooter == null || customFooter.trim().isEmpty())
+				? "Prosimy o zwracanie uwagi na komunikaty i plakaty z rozk\u0142adem jazdy."
+				: customFooter.trim();
+
+		final StringBuilder keyBuilder = new StringBuilder(isArrivals ? "kiosk_arr_v1_" : "kiosk_dep_v1_");
+		keyBuilder.append(footer.hashCode()).append("_");
+		final int count = rows == null ? 0 : Math.min(12, rows.size());
+		for (int i = 0; i < count; i++) {
+			final String[] r = rows.get(i);
+			for (String s : r) {
+				keyBuilder.append(s == null ? "" : s).append('|');
+			}
+		}
+		final String key = keyBuilder.toString();
+
+		final DynamicIpi2Texture existing = CACHE.get(key);
+		if (existing != null) {
+			existing.touch();
+			return existing;
+		}
+
+		final int w = 640;
+		final int h = 1040;
+		final BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+		final Graphics2D g = img.createGraphics();
+		setupQualityHints(g);
+
+		final Color hdrNavy = new Color(0x0B, 0x2D, 0x59);
+		final Color colHdrBlue = new Color(0x14, 0x3E, 0x73);
+		final Color leftEven = new Color(0x0D, 0x33, 0x66);
+		final Color leftOdd = new Color(0x15, 0x42, 0x7D);
+		final Color rightEven = new Color(0xE8, 0xF1, 0xF8);
+		final Color rightOdd = new Color(0xC9, 0xDD, 0xEF);
+		final Color delayRed = new Color(0xC8, 0x1D, 0x25);
+		final Color yellowAccent = new Color(0xFF, 0xD5, 0x00);
+		final Color darkText = new Color(0x0B, 0x22, 0x40);
+		final Color viaTextCol = new Color(0x22, 0x44, 0x6A);
+
+		// Background
+		g.setColor(hdrNavy);
+		g.fillRect(0, 0, w, h);
+
+		// 1. Top title bar: "ODJAZDY Departures" / "PRZYJAZDY Arrivals"
+		g.setColor(hdrNavy);
+		g.fillRect(0, 0, w, 74);
+		final String titlePl = isArrivals ? "PRZYJAZDY" : "ODJAZDY";
+		final String titleEn = isArrivals ? "Arrivals" : "Departures";
+		final Font titlePlFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 42f);
+		final Font titleEnFont = FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, 32f);
+		g.setColor(isArrivals ? RAL_9010_WHITE : yellowAccent);
+		drawSemiboldString(g, titlePlFont, titlePl, 18, 52, 0.03f);
+		final int plTitleW = g.getFontMetrics(titlePlFont).stringWidth(titlePl);
+		g.setColor(new Color(0xD5, 0xE3, 0xF2));
+		g.setFont(titleEnFont);
+		g.drawString(titleEn, 28 + plTitleW, 52);
+
+		// 2. Column headers bar
+		g.setColor(colHdrBlue);
+		g.fillRect(0, 74, w, 42);
+		g.setColor(new Color(0xB8, 0xD0, 0xE8));
+		g.setFont(FONT_ROBOTO_REGULAR.deriveFont(Font.BOLD, 14f));
+		g.drawString(isArrivals ? "Przyjazd / Poci\u0105g" : "Odjazd / Poci\u0105g", 12, 94);
+		g.drawString(isArrivals ? "Ze stacji" : "Stacja docelowa", 162, 94);
+		g.drawString("Przez", 386, 94);
+		g.drawString("Peron", 576, 94);
+		g.setFont(FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, 12f));
+		g.setColor(new Color(0x8E, 0xB2, 0xD4));
+		g.drawString(isArrivals ? "Arrival / Train" : "Departure / Train", 12, 110);
+		g.drawString(isArrivals ? "From" : "Destination", 162, 110);
+		g.drawString("Via", 386, 110);
+		g.drawString("Plat.", 576, 110);
+
+		// 3. Live departure / arrival rows (up to 12)
+		final int rowsTop = 116;
+		final int rowsBottom = 988;
+		final int rowH = (rowsBottom - rowsTop) / 12; // 72px per row
+		final int leftColW = 152;
+
+		if (count == 0) {
+			g.setColor(rightEven);
+			g.fillRect(0, rowsTop, w, rowsBottom - rowsTop);
+			g.setColor(darkText);
+			final Font emptyFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.PLAIN, 26f);
+			final String emptyPl = isArrivals ? "Brak zaplanowanych przyjazd\u00f3w" : "Brak zaplanowanych odjazd\u00f3w";
+			final String emptyEn = isArrivals ? "No scheduled arrivals" : "No scheduled departures";
+			final FontMetrics efm = g.getFontMetrics(emptyFont);
+			g.setFont(emptyFont);
+			g.drawString(emptyPl, (w - efm.stringWidth(emptyPl)) / 2, rowsTop + 260);
+			g.setFont(FONT_MYRIAD_ITALIC.deriveFont(Font.PLAIN, 20f));
+			final FontMetrics eefm = g.getFontMetrics();
+			g.setColor(viaTextCol);
+			g.drawString(emptyEn, (w - eefm.stringWidth(emptyEn)) / 2, rowsTop + 294);
+		} else {
+			final Font timeFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 28f);
+			final Font trainFont = FONT_ROBOTO_REGULAR.deriveFont(Font.BOLD, 16f);
+			final Font delayFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 15f);
+			final Font destFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 24f);
+			final Font viaFont = FONT_ROBOTO_REGULAR.deriveFont(Font.PLAIN, 16f);
+			final Font platFont = FONT_ROBOTO_MEDIUM.deriveFont(Font.BOLD, 26f);
+
+			for (int i = 0; i < 12; i++) {
+				final int ry = rowsTop + i * rowH;
+				final boolean even = (i % 2 == 0);
+				g.setColor(even ? leftEven : leftOdd);
+				g.fillRect(0, ry, leftColW, rowH);
+				g.setColor(even ? rightEven : rightOdd);
+				g.fillRect(leftColW, ry, w - leftColW, rowH);
+
+				// Thin horizontal separator
+				g.setColor(new Color(0x98, 0xB4, 0xCE));
+				g.drawLine(leftColW, ry + rowH - 1, w, ry + rowH - 1);
+
+				if (i >= count) {
+					continue;
+				}
+				final String[] row = rows.get(i);
+				final String time = row.length > 0 && row[0] != null ? row[0] : "--:--";
+				final String train = row.length > 1 && row[1] != null ? row[1] : "";
+				final String dest = row.length > 2 && row[2] != null ? row[2] : "";
+				final String via = row.length > 3 && row[3] != null ? row[3] : "";
+				final String plat = row.length > 4 && row[4] != null ? row[4] : "-";
+				final String delay = row.length > 5 && row[5] != null ? row[5] : "";
+
+				// Left navy cell: time + train code + optional red delay badge
+				g.setColor(RAL_9010_WHITE);
+				g.setFont(timeFont);
+				g.drawString(time, 10, ry + 32);
+
+				g.setFont(trainFont);
+				g.setColor(new Color(0xC6, 0xDE, 0xF5));
+				g.drawString(truncateText(g, train, 62), 88, ry + 30);
+
+				if (!delay.isEmpty()) {
+					g.setColor(delayRed);
+					g.fillRoundRect(8, ry + 41, leftColW - 16, 22, 6, 6);
+					g.setColor(RAL_9010_WHITE);
+					g.setFont(delayFont);
+					final String delayLbl = "op\u00f3\u017an. " + delay;
+					final int dw = g.getFontMetrics().stringWidth(delayLbl);
+					g.drawString(delayLbl, 8 + ((leftColW - 16) - dw) / 2, ry + 57);
+				}
+
+				// Destination column
+				g.setColor(darkText);
+				g.setFont(destFont);
+				g.drawString(truncateText(g, dest, 214), leftColW + 10, ry + 44);
+
+				// Via column
+				if (!via.isEmpty()) {
+					g.setColor(viaTextCol);
+					g.setFont(viaFont);
+					g.drawString(truncateText(g, via, 182), 386, ry + 43);
+				}
+
+				// Platform column (right-aligned / centered)
+				g.setColor(darkText);
+				g.setFont(platFont);
+				final int pw = g.getFontMetrics().stringWidth(plat);
+				g.drawString(plat, 604 - pw / 2, ry + 45);
+			}
+		}
+
+		// 4. Bottom notice strip
+		g.setColor(hdrNavy);
+		g.fillRect(0, rowsBottom, w, h - rowsBottom);
+		g.setColor(new Color(0xE2, 0xEE, 0xFA));
+		g.setFont(FONT_ROBOTO_REGULAR.deriveFont(Font.PLAIN, 17f));
+		g.drawString(truncateText(g, footer, w - 28), 14, rowsBottom + 33);
+
+		g.dispose();
+		return registerTexture(key, img, w, h);
+	}
+
+	// =========================================================================
 	// Texture upload & LRU cleanup
 	// =========================================================================
 

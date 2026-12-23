@@ -20,6 +20,8 @@
 	"item.mtr_polish_pack.pkp_direction_sign": "Tablica kierunkowa / wejścia na peron PKP (Ipi-2)",
 	"block.mtr_polish_pack.pkp_direction_tk": "Tablica kierunku pociągów PKP - TK (Ipi-2)",
 	"item.mtr_polish_pack.pkp_direction_tk": "Tablica kierunku pociągów PKP - TK (Ipi-2)",
+	"block.mtr_polish_pack.pkp_infokiosk": "Infokiosk peronowy PKP (ODJAZDY / PRZYJAZDY)",
+	"item.mtr_polish_pack.pkp_infokiosk": "Infokiosk peronowy PKP (ODJAZDY / PRZYJAZDY)",
 	"message.mtr_polish_pack.clock_right": "\u00a7b[PKP PIDS]\u00a7r Pozycja zegara: \u00a7ePo prawej stronie\u00a7r (skierowany w stron\u0119 toru)",
 	"message.mtr_polish_pack.clock_left": "\u00a7b[PKP PIDS]\u00a7r Pozycja zegara: \u00a7ePo lewej stronie\u00a7r (skierowany w stron\u0119 toru)",
 	"message.mtr_polish_pack.city_sign_e17a": "\u00a7b[MTR Polish Pack]\u00a7r Ustawiono: \u00a7aZnak E-17a (Początek miejscowości)\u00a7r: %s",
@@ -118,5 +120,12 @@
 	"gui.mtr_polish_pack.show_train_icon": "Piktogram pociągu PKP",
 	"gui.mtr_polish_pack.tk_title": "Ustawienia tablicy kierunku pociągów TK (Ipi-2)",
 	"gui.mtr_polish_pack.tk_left_cities": "Lewa strona (←)",
-	"gui.mtr_polish_pack.tk_right_cities": "Prawa strona (→)"
+	"gui.mtr_polish_pack.tk_right_cities": "Prawa strona (→)",
+	"gui.mtr_polish_pack.infokiosk_title": "Ustawienia infokiosku peronowego PKP",
+	"gui.mtr_polish_pack.infokiosk_front_departures": "Przód: Odjazdy (na żywo)",
+	"gui.mtr_polish_pack.infokiosk_front_arrivals": "Przód: Przyjazdy (na żywo)",
+	"gui.mtr_polish_pack.infokiosk_back_departures": "Tył: Odjazdy (na żywo)",
+	"gui.mtr_polish_pack.infokiosk_back_arrivals": "Tył: Przyjazdy (na żywo)",
+	"gui.mtr_polish_pack.infokiosk_two_sided": "Infokiosk dwustronny",
+	"gui.mtr_polish_pack.infokiosk_footer": "Własny komunikat na dolnym pasku (opcjonalnie):"
 }

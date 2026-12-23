@@ -9,6 +9,7 @@ import org.mtr.mapping.holder.Screen;
 import pl.szablix.mtrpolishpids.client.screen.CitySignConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.DirectionSignConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.DirectionTKConfigScreen;
+import pl.szablix.mtrpolishpids.client.screen.InfoKioskConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.PKPPIDSConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.PlatformSignConfigScreen;
 import pl.szablix.mtrpolishpids.client.screen.StationSignConfigScreen;
@@ -45,6 +46,10 @@ public final class PKPClientPacketHelper {
 
 	public static void openDirectionTKConfigScreen(BlockPos blockPos, String leftCities, String rightCities, int mountType, boolean backlit) {
 		MinecraftClient.getInstance().openScreen(new Screen(new DirectionTKConfigScreen(blockPos, leftCities, rightCities, mountType, backlit)));
+	}
+
+	public static void openInfoKioskConfigScreen(BlockPos blockPos, int modeFront, int modeBack, boolean twoSided, String platformFilter, String routeFilter, String footerText) {
+		MinecraftClient.getInstance().openScreen(new Screen(new InfoKioskConfigScreen(blockPos, modeFront, modeBack, twoSided, platformFilter, routeFilter, footerText)));
 	}
 
 	/**

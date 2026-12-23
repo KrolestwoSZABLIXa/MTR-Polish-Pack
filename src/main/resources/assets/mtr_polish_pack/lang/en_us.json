@@ -20,6 +20,8 @@
 	"item.mtr_polish_pack.pkp_direction_sign": "PKP Directional / Platform Entrance Sign (Ipi-2)",
 	"block.mtr_polish_pack.pkp_direction_tk": "PKP Train Direction Board - TK (Ipi-2)",
 	"item.mtr_polish_pack.pkp_direction_tk": "PKP Train Direction Board - TK (Ipi-2)",
+	"block.mtr_polish_pack.pkp_infokiosk": "PKP Platform Info Kiosk (Live LCD)",
+	"item.mtr_polish_pack.pkp_infokiosk": "PKP Platform Info Kiosk (Live LCD)",
 	"message.mtr_polish_pack.clock_right": "\u00a7b[PKP PIDS]\u00a7r Clock orientation: \u00a7eRight side\u00a7r (towards track)",
 	"message.mtr_polish_pack.clock_left": "\u00a7b[PKP PIDS]\u00a7r Clock orientation: \u00a7eLeft side\u00a7r (towards track)",
 	"message.mtr_polish_pack.city_sign_e17a": "\u00a7b[MTR Polish Pack]\u00a7r Set: \u00a7aSign E-17a (Town Entrance)\u00a7r: %s",
@@ -118,5 +120,12 @@
 	"gui.mtr_polish_pack.show_train_icon": "PKP train pictogram",
 	"gui.mtr_polish_pack.tk_title": "PKP Train Direction Board TK Settings (Ipi-2)",
 	"gui.mtr_polish_pack.tk_left_cities": "Left side (←)",
-	"gui.mtr_polish_pack.tk_right_cities": "Right side (→)"
+	"gui.mtr_polish_pack.tk_right_cities": "Right side (→)",
+	"gui.mtr_polish_pack.infokiosk_title": "PKP Platform Info Kiosk Settings",
+	"gui.mtr_polish_pack.infokiosk_front_departures": "Front: Departures (live)",
+	"gui.mtr_polish_pack.infokiosk_front_arrivals": "Front: Arrivals (live)",
+	"gui.mtr_polish_pack.infokiosk_back_departures": "Back: Departures (live)",
+	"gui.mtr_polish_pack.infokiosk_back_arrivals": "Back: Arrivals (live)",
+	"gui.mtr_polish_pack.infokiosk_two_sided": "Double-sided info kiosk",
+	"gui.mtr_polish_pack.infokiosk_footer": "Custom bottom ticker notice (optional):"
 }

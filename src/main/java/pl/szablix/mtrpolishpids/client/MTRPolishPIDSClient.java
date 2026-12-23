@@ -4,6 +4,7 @@ import pl.szablix.mtrpolishpids.MTRPolishPIDS;
 import pl.szablix.mtrpolishpids.client.render.RenderCitySign;
 import pl.szablix.mtrpolishpids.client.render.RenderDirectionSign;
 import pl.szablix.mtrpolishpids.client.render.RenderDirectionTK;
+import pl.szablix.mtrpolishpids.client.render.RenderInfoKiosk;
 import pl.szablix.mtrpolishpids.client.render.RenderPKPPIDS;
 import pl.szablix.mtrpolishpids.client.render.RenderPlatformSign;
 import pl.szablix.mtrpolishpids.client.render.RenderStationSign;
@@ -25,6 +26,7 @@ public class MTRPolishPIDSClient implements ClientModInitializer {
 		REGISTRY_CLIENT.registerBlockEntityRenderer(MTRPolishPIDS.BLOCK_ENTITY_TYPE_TIMETABLE_CABINET, RenderTimetableCabinet::new);
 		REGISTRY_CLIENT.registerBlockEntityRenderer(MTRPolishPIDS.BLOCK_ENTITY_TYPE_DIRECTION_SIGN, RenderDirectionSign::new);
 		REGISTRY_CLIENT.registerBlockEntityRenderer(MTRPolishPIDS.BLOCK_ENTITY_TYPE_DIRECTION_TK, RenderDirectionTK::new);
+		REGISTRY_CLIENT.registerBlockEntityRenderer(MTRPolishPIDS.BLOCK_ENTITY_TYPE_INFOKIOSK, RenderInfoKiosk::new);
 		REGISTRY_CLIENT.init();
 	}
 }
