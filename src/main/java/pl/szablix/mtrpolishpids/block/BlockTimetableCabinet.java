@@ -106,10 +106,13 @@ public class BlockTimetableCabinet extends BlockExtension implements DirectionHe
 
 	@Override
 	public void onBreak2(World world, BlockPos pos, BlockState state, PlayerEntity player) {
-		final IBlock.EnumThird third = IBlock.getStatePropertySafe(state, THIRD);
 		if (!world.isClient() && player != null && player.isCreative()) {
-			if (third != IBlock.EnumThird.LOWER) {
-				IBlock.onBreakCreative(world, player, getRootPos(state, pos));
+			final BlockPos rootPos = getRootPos(state, pos);
+			final BlockPos[] parts = {rootPos, rootPos.up(), rootPos.up(2)};
+			for (BlockPos p : parts) {
+				if (!p.equals(pos) && world.getBlockState(p).isOf(new Block(this))) {
+					world.setBlockState(p, Blocks.getAirMapped().getDefaultState(), 50);
+				}
 			}
 		}
 		super.onBreak2(world, pos, state, player);
