@@ -417,6 +417,127 @@ public class PKPTextTextureManager {
 		return CLOCK_TEXTURE_IDENTIFIER;
 	}
 
+	private static NativeImageBackedTexture KIOSK_CLOCK_TEXTURE;
+	private static NativeImage KIOSK_CLOCK_NATIVE_IMAGE;
+	private static Identifier KIOSK_CLOCK_IDENTIFIER;
+	private static int LAST_KIOSK_CLOCK_SECOND = -1;
+	private static final BufferedImage KIOSK_CLOCK_FRAME = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
+
+	/**
+	 * Round transparent-corner analog clock for the Info Kiosk (no black square box!).
+	 */
+	public static synchronized Identifier getKioskClockTexture() {
+		final java.time.LocalTime now = java.time.LocalTime.now();
+		final int currentSecond = now.toSecondOfDay();
+
+		if (KIOSK_CLOCK_IDENTIFIER != null && currentSecond == LAST_KIOSK_CLOCK_SECOND) {
+			return KIOSK_CLOCK_IDENTIFIER;
+		}
+
+		LAST_KIOSK_CLOCK_SECOND = currentSecond;
+
+		if (BASE_CLOCK_DIAL == null) {
+			try (InputStream is = PKPTextTextureManager.class.getResourceAsStream("/assets/mtr_polish_pack/textures/block/pkp_clock_face.png")) {
+				if (is != null) {
+					BASE_CLOCK_DIAL = javax.imageio.ImageIO.read(is);
+				}
+			} catch (Exception e) {
+				MTRPolishPIDS.LOGGER.error("Failed to load pkp_clock_face.png for kiosk clock", e);
+			}
+		}
+
+		final Graphics2D g = KIOSK_CLOCK_FRAME.createGraphics();
+		try {
+			g.setComposite(java.awt.AlphaComposite.Clear);
+			g.fillRect(0, 0, 256, 256);
+			g.setComposite(java.awt.AlphaComposite.SrcOver);
+
+			setupQualityHints(g);
+			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+			// Circular clip so corners outside the round dial stay 100% transparent
+			final java.awt.Shape prevClip = g.getClip();
+			g.setClip(new java.awt.geom.Ellipse2D.Float(8, 8, 240, 240));
+			if (BASE_CLOCK_DIAL != null) {
+				g.drawImage(BASE_CLOCK_DIAL, 0, 0, null);
+			} else {
+				g.setColor(Color.WHITE);
+				g.fillOval(8, 8, 240, 240);
+			}
+
+			final float hours = now.getHour() % 12f;
+			final float minutes = now.getMinute();
+			final float seconds = now.getSecond();
+			final double hourAngle = Math.toRadians((hours + minutes / 60f + seconds / 3600f) * 30.0);
+			final double minuteAngle = Math.toRadians((minutes + seconds / 60f) * 6.0);
+			final double secondAngle = Math.toRadians(seconds * 6.0);
+
+			final Color handColor = new Color(0x14, 0x18, 0x24);
+			final java.awt.geom.AffineTransform baseTransform = g.getTransform();
+
+			// Hour hand
+			g.translate(128, 128);
+			g.rotate(hourAngle);
+			g.setColor(handColor);
+			g.fillRoundRect(-5, -65, 10, 75, 3, 3);
+
+			// Minute hand
+			g.setTransform(baseTransform);
+			g.translate(128, 128);
+			g.rotate(minuteAngle);
+			g.setColor(handColor);
+			g.fillRoundRect(-3, -97, 7, 115, 3, 3);
+
+			// Red second hand (like real DYSTEN station clocks)
+			g.setTransform(baseTransform);
+			g.translate(128, 128);
+			g.rotate(secondAngle);
+			g.setColor(new Color(0xCC, 0x1E, 0x24));
+			g.fillRect(-1, -94, 3, 112);
+
+			// Center pivot pin
+			g.setTransform(baseTransform);
+			g.setColor(handColor);
+			g.fillOval(128 - 9, 128 - 9, 18, 18);
+
+			// Thin metallic ring around the circular dial
+			g.setClip(prevClip);
+			g.setColor(new Color(0x4A, 0x52, 0x5B));
+			g.setStroke(new java.awt.BasicStroke(5.0f));
+			g.drawOval(10, 10, 236, 236);
+		} finally {
+			g.dispose();
+		}
+
+		if (KIOSK_CLOCK_NATIVE_IMAGE == null) {
+			KIOSK_CLOCK_NATIVE_IMAGE = new NativeImage(256, 256, false);
+			KIOSK_CLOCK_TEXTURE = new NativeImageBackedTexture(KIOSK_CLOCK_NATIVE_IMAGE);
+			KIOSK_CLOCK_TEXTURE.setFilter(true, false);
+			final net.minecraft.util.Identifier mcId = MinecraftClient.getInstance().getTextureManager()
+					.registerDynamicTexture("pkp_kiosk_clock", KIOSK_CLOCK_TEXTURE);
+			KIOSK_CLOCK_IDENTIFIER = new Identifier(mcId.getNamespace(), mcId.getPath());
+		}
+
+		for (int y = 0; y < 256; y++) {
+			for (int x = 0; x < 256; x++) {
+				final int argb = KIOSK_CLOCK_FRAME.getRGB(x, y);
+				final int a = (argb >> 24) & 0xFF;
+				if (a < 16) {
+					KIOSK_CLOCK_NATIVE_IMAGE.setColor(x, y, 0);
+					continue;
+				}
+				final int pr = (argb >> 16) & 0xFF;
+				final int pg = (argb >> 8) & 0xFF;
+				final int pb = argb & 0xFF;
+				final int abgr = (a << 24) | (pb << 16) | (pg << 8) | pr;
+				KIOSK_CLOCK_NATIVE_IMAGE.setColor(x, y, abgr);
+			}
+		}
+
+		KIOSK_CLOCK_TEXTURE.upload();
+		return KIOSK_CLOCK_IDENTIFIER;
+	}
+
 	private static void cleanupCache() {
 		final long now = System.currentTimeMillis();
 		CACHE.entrySet().removeIf(entry -> {
