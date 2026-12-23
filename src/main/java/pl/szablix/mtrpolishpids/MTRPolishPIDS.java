@@ -3,6 +3,7 @@ package pl.szablix.mtrpolishpids;
 import pl.szablix.mtrpolishpids.block.BlockCitySign;
 import pl.szablix.mtrpolishpids.block.BlockDirectionSign;
 import pl.szablix.mtrpolishpids.block.BlockDirectionTK;
+import pl.szablix.mtrpolishpids.block.BlockInfoKiosk;
 import pl.szablix.mtrpolishpids.block.BlockPKPPIDS;
 import pl.szablix.mtrpolishpids.block.BlockPidsCrossbar;
 import pl.szablix.mtrpolishpids.block.BlockPidsMountExtension;
@@ -14,6 +15,7 @@ import pl.szablix.mtrpolishpids.block.BlockTimetableCabinet;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityCitySign;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityDirectionSign;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityDirectionTK;
+import pl.szablix.mtrpolishpids.block.entity.BlockEntityInfoKiosk;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPKPPIDS;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityPlatformSign;
 import pl.szablix.mtrpolishpids.block.entity.BlockEntityStationSign;
@@ -146,6 +148,18 @@ public class MTRPolishPIDS implements ModInitializer {
 			BLOCK_DIRECTION_TK::get
 	);
 
+	public static final BlockRegistryObject BLOCK_INFOKIOSK = REGISTRY.registerBlockWithBlockItem(
+			new Identifier(MOD_ID, "pkp_infokiosk"),
+			() -> new Block(new BlockInfoKiosk()),
+			CREATIVE_TAB
+	);
+
+	public static final BlockEntityTypeRegistryObject<BlockEntityInfoKiosk> BLOCK_ENTITY_TYPE_INFOKIOSK = REGISTRY.registerBlockEntityType(
+			new Identifier(MOD_ID, "pkp_infokiosk"),
+			BlockEntityInfoKiosk::new,
+			BLOCK_INFOKIOSK::get
+	);
+
 	public static final BlockRegistryObject BLOCK_SIGN_HITBOX_PART = REGISTRY.registerBlock(
 			new Identifier(MOD_ID, "pkp_sign_part"),
 			() -> new Block(new BlockSignHitboxPart())
@@ -169,6 +183,8 @@ public class MTRPolishPIDS implements ModInitializer {
 		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdateDirectionSign.class, pl.szablix.mtrpolishpids.packet.PacketUpdateDirectionSign::new);
 		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketOpenDirectionTKConfigScreen.class, pl.szablix.mtrpolishpids.packet.PacketOpenDirectionTKConfigScreen::new);
 		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdateDirectionTK.class, pl.szablix.mtrpolishpids.packet.PacketUpdateDirectionTK::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketOpenInfoKioskConfigScreen.class, pl.szablix.mtrpolishpids.packet.PacketOpenInfoKioskConfigScreen::new);
+		REGISTRY.registerPacket(pl.szablix.mtrpolishpids.packet.PacketUpdateInfoKiosk.class, pl.szablix.mtrpolishpids.packet.PacketUpdateInfoKiosk::new);
 		REGISTRY.init();
 	}
 }
