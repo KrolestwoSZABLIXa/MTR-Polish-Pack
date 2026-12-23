@@ -118,13 +118,13 @@ public class RenderInfoKiosk extends BlockEntityRenderer<BlockEntityInfoKiosk> {
 			PKPRenderHelper.drawBox(graphicsHolder, -halfW + inset, plinthH + 0.02f, -halfD - 0.006f, halfW - inset, totalH - inset, -halfD, COLOR_PANEL_LIGHT, light);
 		}
 
-		// 2. Working live analog clock (round dial positioned to the right, no square rim!)
-		final Identifier clockTex = PKPTextTextureManager.getClockTexture();
+		// 2. Working live analog clock (round dial with transparent corners — zero black square!)
+		final Identifier clockTex = PKPTextTextureManager.getKioskClockTexture();
 		final int displayLight = GraphicsHolder.getDefaultLight();
-		graphicsHolder.createVertexConsumer(RenderPKPPIDS.getDisplayLayer(clockTex));
-		PKPRenderHelper.drawQuadFront(graphicsHolder, clockCX - clockR, clockCY - clockR, clockCX + clockR, clockCY + clockR, halfD + 0.012f, 0xFFFFFFFF, displayLight);
+		graphicsHolder.createVertexConsumer(MoreRenderLayers.getExterior(clockTex));
+		PKPRenderHelper.drawQuadFront(graphicsHolder, clockCX - clockR, clockCY - clockR, clockCX + clockR, clockCY + clockR, halfD + 0.012f, 0xFFFFFFFF, light);
 		if (twoSided) {
-			PKPRenderHelper.drawQuadBack(graphicsHolder, -clockCX - clockR, clockCY - clockR, -clockCX + clockR, clockCY + clockR, -halfD - 0.012f, 0xFFFFFFFF, displayLight);
+			PKPRenderHelper.drawQuadBack(graphicsHolder, -clockCX - clockR, clockCY - clockR, -clockCX + clockR, clockCY + clockR, -halfD - 0.012f, 0xFFFFFFFF, light);
 		}
 
 		// 3. Live MTR Departures / Arrivals LCD screen(s) with smooth via scrolling

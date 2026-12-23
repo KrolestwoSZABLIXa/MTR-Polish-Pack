@@ -1246,15 +1246,15 @@ public final class PKPIpi2TextureManager {
 				: customFooter.trim();
 
 		final int count = rows == null ? 0 : Math.min(12, rows.size());
-		boolean anyLongVia = false;
+		boolean anyScrolling = false;
 		for (int i = 0; i < count; i++) {
 			final String[] r = rows.get(i);
-			if (r.length > 3 && r[3] != null && r[3].length() > 20) {
-				anyLongVia = true;
+			if ((r.length > 3 && r[3] != null && r[3].length() > 20) || (r.length > 1 && r[1] != null && r[1].length() > 12)) {
+				anyScrolling = true;
 				break;
 			}
 		}
-		final int effectiveScroll = anyLongVia ? (scrollTick % 240) : 0;
+		final int effectiveScroll = anyScrolling ? (scrollTick % 240) : 0;
 
 		final StringBuilder keyBuilder = new StringBuilder(isArrivals ? "kiosk_arr_v2_" : "kiosk_dep_v2_");
 		keyBuilder.append(footer.hashCode()).append("_").append(effectiveScroll).append("_");
@@ -1408,10 +1408,23 @@ public final class PKPIpi2TextureManager {
 					g.drawString(truncateText(g, delay, badgeW - 6), 88 + Math.max(3, (badgeW - dw) / 2), ry + 27);
 				}
 
-				// Bottom line: train/line number below the time
+				// Bottom line: train/line number below the time (scrolls smoothly if wider than cell!)
 				g.setFont(trainFont);
 				g.setColor(new Color(0xC6, 0xDE, 0xF5));
-				g.drawString(truncateText(g, train, leftColW - 18), 10, ry + 58);
+				final int trainMaxW = leftColW - 18;
+				final int trainTextW = g.getFontMetrics(trainFont).stringWidth(train);
+				if (trainTextW <= trainMaxW) {
+					g.drawString(train, 10, ry + 58);
+				} else {
+					final Shape prevTrainClip = g.getClip();
+					g.setClip(10, ry + 36, trainMaxW, 34);
+					final int loopGap = 36;
+					final int cyclePx = trainTextW + loopGap;
+					final int pxOffset = (effectiveScroll * 5) % cyclePx;
+					g.drawString(train, 10 - pxOffset, ry + 58);
+					g.drawString(train, 10 - pxOffset + cyclePx, ry + 58);
+					g.setClip(prevTrainClip);
+				}
 
 				// Destination column: wrap multi-word long station names cleanly into 2 lines!
 				g.setColor(darkText);
